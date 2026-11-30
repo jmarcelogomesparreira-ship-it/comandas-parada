@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#2b2f33">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Parada Obrigatória · Comandas</title>
+<style>
+:root{--bg:#e7e4de;--card:#fff;--ink:#22262a;--mut:#6b7178;--gr:#2b2f33;--gr2:#3a3f45;--y:#f2c230;--ok:#1f9d55;--bad:#d64545;--line:#e3e0da}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--gr);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:6px;background:repeating-linear-gradient(-45deg,var(--y) 0 10px,var(--gr) 10px 20px)}
+.brand{font-weight:800;letter-spacing:.3px;flex:1;font-size:16px}
+.brand small{display:block;font-weight:500;color:#b9bec4;font-size:11px;letter-spacing:0}
+.chip{border:0;border-radius:20px;padding:7px 12px;font-weight:700;font-size:13px;background:var(--gr2);color:#fff}
+.chip.on{background:var(--ok)}
+main{padding:16px 12px 90px;max-width:760px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--gr);display:flex}
+nav button{flex:1;background:none;border:0;color:#b9bec4;padding:10px 0 12px;font-size:12px;font-weight:600}
+nav button b{display:block;font-size:20px;line-height:1.2}
+nav button.on{color:var(--y)}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px;font-weight:800;font-size:13px;text-transform:uppercase;color:var(--mut);letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.mesa{background:var(--card);border:2px solid transparent;border-radius:14px;padding:12px 8px;min-height:86px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink);font:inherit}
+.mesa b{font-size:16px}
+.mesa small{color:var(--mut);font-size:11px}
+.mesa.on{background:#fff8dc;border-color:var(--y)}
+.mesa .v{font-weight:800;font-size:15px}
+.pend{color:var(--bad);font-style:normal;font-weight:700}
+.card{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kpi{background:var(--card);border-radius:14px;padding:12px}
+.kpi small{color:var(--mut);font-size:12px;display:block}
+.kpi b{font-size:22px}
+.kpi.big{grid-column:1/-1;background:var(--gr);color:#fff}
+.kpi.big small{color:#b9bec4}.kpi.big b{font-size:30px;color:var(--y)}
+.btn{border:0;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;background:var(--gr);color:#fff}
+.btn:disabled{opacity:.35}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.y{background:var(--y);color:var(--gr)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid #cfcac2}
+.btn.sm{padding:7px 11px;font-size:13px;border-radius:10px}
+.btn.full{width:100%;margin-top:8px}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.topbar h2{margin:0;font-size:22px;flex:1}
+.linha{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.linha:last-child{border-bottom:0}
+.ln{flex:1;min-width:0}
+.ln b{display:block}
+.ln small{color:#8a5a00;display:block}
+.tag{display:inline-block;background:#fde7e7;color:var(--bad);font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;margin-top:2px}
+.pr{font-weight:700;white-space:nowrap}
+.qb{display:flex;gap:4px}
+.qb button{width:38px;height:38px;border-radius:10px;border:0;background:#efece6;font-size:20px;font-weight:700;color:var(--ink)}
+.muted{color:var(--mut);margin:6px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;padding:4px 0 8px;position:sticky;top:52px;background:var(--bg);z-index:5}
+.tabs button{flex:none;border:0;border-radius:20px;padding:9px 14px;font:inherit;font-weight:700;background:#fff;color:var(--ink)}
+.tabs button.on{background:var(--gr);color:var(--y)}
+.itens{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gt{grid-column:1/-1;font-weight:800;font-size:12px;color:var(--mut);margin:8px 2px 0;text-transform:uppercase;letter-spacing:.5px}
+.item{background:#fff;border:0;border-radius:12px;padding:12px 10px;text-align:left;font:inherit;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:64px;justify-content:space-between}
+.item:active{background:#fff3c4;transform:scale(.97)}
+.item b{color:#8a5a00}
+.foot{position:fixed;left:0;right:0;bottom:58px;z-index:15;background:#fff;border-top:3px solid var(--y);padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.foot .tt{flex:1}.foot .tt small{display:block;color:var(--mut);font-size:11px}.foot .tt b{font-size:22px}
+.bar{height:8px;background:#efece6;border-radius:6px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--y)}
+.row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.vd{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.vd:last-child{border-bottom:0}
+.vd .h{color:var(--mut);width:42px}.vd .m{flex:1}
+.vd button{border:0;background:#efece6;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:700}
+.ed{display:flex;gap:6px;margin:5px 0}
+.ed input{flex:1;min-width:0}
+.ed input[type=number]{flex:none;width:78px}
+.ed button{border:0;background:#fde7e7;color:var(--bad);border-radius:8px;width:38px;font-weight:800}
+input,select{font:inherit;padding:9px 10px;border:1.5px solid #d6d1c9;border-radius:10px;background:#fff;color:var(--ink)}
+label.op{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+label.op input{margin-top:3px}
+.f{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.f span{font-size:12px;color:var(--mut);font-weight:600}
+.help{font-size:13px;color:var(--mut);background:#f6f4f0;border-radius:10px;padding:10px;margin-top:8px}
+.adbtn{display:inline-block;margin-top:4px;border:1.5px dashed #c9a227;background:#fffbea;color:#8a5a00;border-radius:8px;padding:4px 9px;font:inherit;font-size:12px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips button{border:2px solid #d6d1c9;background:#fff;border-radius:12px;padding:12px 14px;font:inherit;font-weight:700;color:var(--ink)}
+.chips button.on{border-color:var(--y);background:#fff3c4}
+.chips small{color:#8a5a00}
+.dots{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+.dots i{width:18px;height:18px;border-radius:50%;background:#e9e5de;display:block}
+.dots i.on{background:var(--y);box-shadow:inset 0 0 0 2px #c9a227}
+.badge{background:var(--ok);color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap}
+#modal{position:fixed;inset:0;background:rgba(20,22,25,.55);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px 24px}
+.sheet h3{margin:0 0 4px}
+.sheet .tot{font-size:34px;font-weight:800;margin:6px 0 12px}
+.pags{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pags .btn{padding:16px;font-size:16px}
+.warn{background:#fde7e7;color:#8b1f1f;border-radius:10px;padding:9px 10px;font-size:13px;margin-bottom:10px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--gr);color:#fff;padding:10px 16px;border-radius:24px;font-weight:600;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">PARADA OBRIGATÓRIA<small>Comandas da feira</small></div>
+  <button class="chip" id="chip" onclick="chipClick()">🖨 Conectar</button>
+</header>
+<main id="app"></main>
+<nav>
+  <button data-v="mesas" onclick="go('mesas')"><b>🍽</b>Mesas</button>
+  <button data-v="resumo" onclick="go('resumo')"><b>📊</b>Resumo</button>
+  <button data-v="clientes" onclick="go('clientes')"><b>⭐</b>Clientes</button>
+  <button data-v="ajustes" onclick="go('ajustes')"><b>⚙️</b>Ajustes</button>
+</nav>
+<div id="modal" onclick="if(event.target===this)fechaModal()"><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+/* ================== DADOS ================== */
+const KEY = 'po_comandas_v2';
+const P = (cat, preco, nomes) => nomes.map(n => ({cat, nome:n, preco}));
+const PADRAO = [
+  ...P('Pastéis',14,['Frango','Calabresa','Queijo','Pizza (presunto e queijo)']),
+  ...P('Pastéis',16,['Carne']),
+  ...P('Pastéis',18,['Costela']),
+  ...P('Pastéis',20,['ESPECIAL']),
+  ...P('Mistos',14,['Frango c/ queijo','Calabresa c/ queijo','Calabresa c/ frango']),
+  ...P('Mistos',16,['Carne c/ queijo','Carne c/ calabresa']),
+  ...P('Duplos',18,['Duplo frango','Duplo calabresa','Duplo queijo']),
+  ...P('Duplos',22,['Duplo carne']),
+  ...P('Adicionais',2,['+ Catupiry','+ Palmito']),
+  ...P('Adicionais',3,['+ Queijo','+ Gueroba']),
+  ...P('Bebidas',5,['Refrigerante lata']),
+  ...P('Bebidas',6,['Cerveja lata']),
+  ...P('Bebidas',10,['2 Cervejas lata']),
+  ...P('Bebidas',5,['Suco 450ml','Água','Água com gás']),
+  ...P('Bebidas',10,['Refrigerante 1L','Guaraná 1,5L','Suco 1L']),
+  ...P('Raspadinha',8,['Raspadinha Groselha','Raspadinha Uva','Raspadinha Limão','Raspadinha Laranja','Raspadinha Abacaxi']),
+  ...P('Adicionais raspadinha',2,['+ Leite condensado']),
+  ...P('Raspadinha',4,['Copo de gelo triturado']),
+  {cat:'Combos', nome:'Combo Família (4 pastéis + Refri 2L)', preco:65, pergunta:'Quais os 4 pastéis de R$ 14? (ex.: 2 frango, 1 pizza, 1 queijo)'},
+  {cat:'Combos', nome:'Combo Casal (2 pastéis + Guaraná 1,5L)', preco:37, pergunta:'Quais os 2 pastéis de R$ 14?'},
+];
+const ADIC = {'Pastéis':'Adicionais','Mistos':'Adicionais','Duplos':'Adicionais','Raspadinha':'Adicionais raspadinha'};
+const ehAdic = c => String(c).startsWith('Adicionais');
+const PAGS = ['Pix','Débito','Crédito','Alelo'];
+
+function novoEstado(){
+  return {
+    mesas: 12,
+    cardapio: PADRAO.map((x,i)=>({...x, id:'i'+i})),
+    abertas: {}, vendas: [], historico: [], clientes: [],
+    feiraInicio: Date.now(), seq: 1,
+    cfg: {modo:'ble', nome:'PARADA OBRIGATORIA', rodape:'Obrigado e volte sempre!', cols:32, fidMeta:10, brindeNome:'1 pastel de R$ 14', brindeValor:14}
+  };
+}
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.cardapio) return s; }catch(e){}
+  return novoEstado();
+}
+let S = load();
+(function migra(){
+  S.clientes ||= [];
+  S.cfg.fidMeta ??= 10; S.cfg.brindeNome ??= '1 pastel de R$ 14'; S.cfg.brindeValor ??= 14;
+  const lc = S.cardapio.find(x=>x.nome==='+ Leite condensado' && x.cat==='Raspadinha'); if(lc) lc.cat='Adicionais raspadinha';
+  Object.values(S.abertas).forEach(c=>c.itens.forEach(it=>{ if(!it.cat){ const x=S.cardapio.find(y=>y.id===it.id); if(x) it.cat=x.cat; } }));
+})();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('⚠️ Não consegui salvar'); } }
+
+/* ================== UTIL ================== */
+const $ = s => document.querySelector(s);
+const fmt = v => 'R$ ' + (Math.round(v*100)/100).toFixed(2).replace('.',',');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const total = c => (c?.itens||[]).reduce((a,it)=>a+it.qtd*it.preco, 0);
+const pendentes = c => (c?.itens||[]).reduce((a,it)=>a+Math.max(0,it.qtd-it.imp), 0);
+const nomeMesa = k => k[0]==='M' ? 'Mesa '+k.slice(1) : (S.abertas[k]?.nome || 'Viagem');
+function dataHora(ts){ const d=new Date(ts); return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function hora(ts){ return new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+function tempo(ts){ const m=Math.floor((Date.now()-ts)/60000); return m<60 ? m+' min' : Math.floor(m/60)+'h'+String(m%60).padStart(2,'0'); }
+let tt; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),1800); }
+function abreModal(html){ $('#sheet').innerHTML=html; $('#modal').classList.add('on'); }
+function fechaModal(){ $('#modal').classList.remove('on'); }
+
+/* ================== NAVEGAÇÃO ================== */
+let view='mesas', mesaAtual=null, tabCard='Pastéis';
+function go(v){ view=v; render(); window.scrollTo(0,0); }
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===(view==='mesa'?'mesas':view)));
+  const f = {mesas:vMesas, mesa:vMesa, resumo:vResumo, clientes:vClientes, ajustes:vAjustes}[view];
+  $('#app').innerHTML = f();
+  renderChip();
+}
+
+/* ================== MESAS ================== */
+function cardMesa(k, titulo){
+  const c=S.abertas[k], tem=c && c.itens.length, pend=pendentes(c);
+  return `<button class="mesa ${tem?'on':''}" onclick="abrir('${k}')"><b>${esc(titulo)}</b>${
+    tem ? `<span class="v">${fmt(total(c))}</span><small>${tempo(c.aberto)}${pend?` · <i class="pend">${pend} p/ imprimir</i>`:''}</small>` : '<small>livre</small>'
+  }</button>`;
+}
+function vMesas(){
+  const abertas = Object.values(S.abertas).filter(c=>c.itens.length);
+  const emAberto = abertas.reduce((a,c)=>a+total(c),0);
+  const vendido = S.vendas.reduce((a,v)=>a+v.total,0);
+  let h = `<div class="kpis"><div class="kpi"><small>Vendido na feira</small><b>${fmt(vendido)}</b></div><div class="kpi"><small>Em aberto (${abertas.length})</small><b>${fmt(emAberto)}</b></div></div>`;
+  h += `<div class="sec">Mesas</div><div class="grid">`;
+  for(let i=1;i<=S.mesas;i++) h += cardMesa('M'+i, 'Mesa '+i);
+  h += `</div><div class="sec">Viagem / balcão <button class="btn sm y" onclick="novaViagem()">+ Novo pedido</button></div><div class="grid">`;
+  const vs = Object.keys(S.abertas).filter(k=>k[0]==='V');
+  vs.forEach(k => h += cardMesa(k, S.abertas[k].nome));
+  if(!vs.length) h += `<p class="muted" style="grid-column:1/-1">Nenhum pedido pra viagem aberto.</p>`;
+  return h + '</div>';
+}
+function abrir(k){ mesaAtual=k; view='mesa'; render(); window.scrollTo(0,0); acordaTela(); }
+function novaViagem(){
+  const n = prompt('Nome do cliente (ou deixe em branco):'); if(n===null) return;
+  const k = 'V'+(S.seq++);
+  S.abertas[k] = {nome: n.trim() || 'Viagem '+(S.seq-1), itens:[], aberto:Date.now()};
+  save(); abrir(k);
+}
+function getMesa(k){ if(!S.abertas[k]) S.abertas[k]={itens:[], aberto:Date.now()}; return S.abertas[k]; }
+function limpaSeVazia(k){ const c=S.abertas[k]; if(c && k[0]==='M' && !c.itens.length) delete S.abertas[k]; }
+
+/* ================== COMANDA ================== */
+function vMesa(){
+  const k=mesaAtual, c=S.abertas[k]||{itens:[]};
+  let h = `<div class="topbar"><button class="btn ghost sm" onclick="limpaSeVazia(mesaAtual);save();go('mesas')">‹ Voltar</button><h2>${esc(nomeMesa(k))}</h2>${
+    c.itens.length ? `<button class="btn ghost sm" onclick="reimprimir()">↻ Reimprimir</button>`:''}${
+    k[0]==='V' ? `<button class="btn ghost sm" onclick="cancelarViagem()">✕</button>`:''}</div>`;
+  h += `<div class="card">`;
+  if(!c.itens.length) h += `<p class="muted">Toque nos itens abaixo pra lançar. Toque no nome do item da comanda pra pôr observação (ex.: meio a meio).</p>`;
+  c.itens.forEach((it,i)=>{
+    const nv = it.qtd-it.imp;
+    h += `<div class="linha"><div class="ln" onclick="obs(${i})"><b>${it.qtd}x ${esc(it.nome)}</b>${it.obs?`<small>› ${esc(it.obs)}</small>`:''}${nv>0?`<span class="tag">${nv} p/ imprimir</span> `:''}${ADIC[it.cat]?`<button class="adbtn" onclick="event.stopPropagation();modalAdic(${i})">＋ adicional</button>`:''}</div><div class="pr">${fmt(it.qtd*it.preco)}</div><div class="qb"><button onclick="mais(${i},-1)">−</button><button onclick="mais(${i},1)">+</button></div></div>`;
+  });
+  h += `</div>`;
+  const cats = [...new Set(S.cardapio.map(x=>x.cat))].filter(ct=>!ehAdic(ct));
+  if(!cats.includes(tabCard)) tabCard = cats[0];
+  h += `<div class="tabs">` + cats.map(ct=>`<button class="${ct===tabCard?'on':''}" data-c="${esc(ct)}" onclick="tabCard=this.dataset.c;render()">${esc(ct)}</button>`).join('') + `</div><div class="itens">`;
+  S.cardapio.filter(x=>x.cat===tabCard).forEach(x=>{
+    h += `<button class="item" onclick="add('${x.id}')"><span>${esc(x.nome)}</span><b>${fmt(x.preco)}</b></button>`;
+  });
+  h += `</div><div style="height:100px"></div>`;
+  const pend = pendentes(c);
+  h += `<div class="foot"><div class="tt"><small>Total da mesa</small><b>${fmt(total(c))}</b></div>
+    <button class="btn" ${pend?'':'disabled'} onclick="imprimirPedido()">🖨 Pedido${pend?' ('+pend+')':''}</button>
+    <button class="btn ok" ${c.itens.length?'':'disabled'} onclick="modalFechar()">Fechar conta</button></div>`;
+  return h;
+}
+function add(id){
+  const x = S.cardapio.find(i=>i.id===id); if(!x) return;
+  if(x.pergunta){
+    const r = prompt(x.pergunta); if(r===null) return;
+    getMesa(mesaAtual).itens.push({id:x.id, nome:x.nome, preco:x.preco, qtd:1, imp:0, obs:r.trim()});
+    save(); render(); toast('+1 '+x.nome); return;
+  }
+  const c = getMesa(mesaAtual);
+  const l = c.itens.find(it=>it.id===id && !it.obs && !(it.adic&&it.adic.length));
+  if(l) l.qtd++; else c.itens.push({id:x.id, nome:x.nome, preco:x.preco, qtd:1, imp:0, obs:'', cat:x.cat, base:x.nome, basePreco:x.preco, adic:[]});
+  save(); render(); toast('+1 '+x.nome);
+  if(navigator.vibrate) navigator.vibrate(15);
+}
+function mais(i,d){
+  const c = S.abertas[mesaAtual], it = c.itens[i];
+  if(d<0 && it.qtd<=it.imp && !confirm(`"${it.nome}" já foi impresso. Tirar mesmo assim?`)) return;
+  it.qtd += d;
+  if(it.qtd<=0) c.itens.splice(i,1);
+  else if(it.imp>it.qtd) it.imp = it.qtd;
+  save(); render();
+}
+function obs(i){
+  const c = S.abertas[mesaAtual], it = c.itens[i];
+  const v = prompt('Observação para "'+it.nome+'"\n(ex.: meio a meio com frango, bem passado...)', it.obs);
+  if(v===null) return;
+  if(it.qtd>1 && v.trim() && v.trim()!==it.obs && confirm(`São ${it.qtd} unidades. Aplicar a observação só em 1?\n(OK = só 1 · Cancelar = em todas)`)){
+    it.qtd--; if(it.imp>it.qtd) it.imp=it.qtd;
+    c.itens.splice(i+1,0,{...it, qtd:1, imp:0, obs:v.trim()});
+  } else {
+    if(v.trim()!==it.obs && it.imp>0) it.imp = 0; // mudou a observação: imprime de novo
+    it.obs = v.trim();
+  }
+  save(); render();
+}
+function cancelarViagem(){
+  const c=S.abertas[mesaAtual];
+  if(c.itens.length && !confirm('Cancelar esse pedido inteiro?')) return;
+  delete S.abertas[mesaAtual]; save(); go('mesas');
+}
+
+/* ================== IMPRESSÃO DE PEDIDO ================== */
+async function imprimirPedido(){
+  const k=mesaAtual, c=S.abertas[k];
+  const linhas = c.itens.filter(it=>it.qtd>it.imp).map(it=>({q:it.qtd-it.imp, nome:it.nome, preco:it.preco, obs:it.obs}));
+  if(!linhas.length) return;
+  const ok = await imprimir(tPedido(k, linhas, false));
+  if(ok){ c.itens.forEach(it=>it.imp=it.qtd); save(); render(); toast('Pedido impresso ✓'); }
+}
+async function reimprimir(){
+  const k=mesaAtual, c=S.abertas[k];
+  const linhas = c.itens.map(it=>({q:it.qtd, nome:it.nome, preco:it.preco, obs:it.obs}));
+  if(await imprimir(tPedido(k, linhas, true))) toast('Reimpresso ✓');
+}
+
+/* ================== ADICIONAIS ================== */
+let adicSel = [];
+function modalAdic(i){
+  const it = S.abertas[mesaAtual].itens[i];
+  const lista = S.cardapio.filter(x=>x.cat===ADIC[it.cat]);
+  if(!lista.length){ toast('Sem adicionais cadastrados'); return; }
+  adicSel = (it.adic||[]).map(a=>a.nome);
+  abreModal(`<h3>Adicional: ${esc(it.base||it.nome)}</h3>
+    ${it.qtd>1?'<p class="muted">Vale pra 1 unidade. Pra outra, toque de novo.</p>':''}
+    <div class="chips">${lista.map(a=>`<button class="${adicSel.includes(a.nome)?'on':''}" data-n="${esc(a.nome)}" onclick="togAdic(this)">${esc(a.nome.replace(/^\+\s*/,''))} <small>+${fmt(a.preco)}</small></button>`).join('')}</div>
+    <button class="btn ok full" onclick="aplicaAdic(${i})">Aplicar</button>
+    <button class="btn ghost full" onclick="fechaModal()">Cancelar</button>`);
+}
+function togAdic(b){ const n=b.dataset.n, k=adicSel.indexOf(n); if(k<0) adicSel.push(n); else adicSel.splice(k,1); b.classList.toggle('on'); }
+function aplicaAdic(i){
+  const c = S.abertas[mesaAtual]; let it = c.itens[i];
+  const lista = S.cardapio.filter(x=>x.cat===ADIC[it.cat]);
+  const adic = adicSel.map(n=>lista.find(x=>x.nome===n)).filter(Boolean).map(x=>({nome:x.nome, preco:x.preco}));
+  it.base = it.base || it.nome; it.basePreco = it.basePreco ?? it.preco;
+  if(it.qtd>1){ it.qtd--; if(it.imp>it.qtd) it.imp=it.qtd; const novo={...it, qtd:1, imp:0}; c.itens.splice(i+1,0,novo); it=novo; }
+  else it.imp = 0;
+  it.adic = adic;
+  it.nome = it.base + adic.map(a=>' + '+a.nome.replace(/^\+\s*/,'')).join('');
+  it.preco = it.basePreco + adic.reduce((s,a)=>s+a.preco,0);
+  save(); fechaModal(); render(); toast(adic.length ? it.nome : 'Adicional removido');
+}
+
+/* ================== FECHAR CONTA ================== */
+let imprimeConta = true, usarBrinde = false;
+const acharCli = n => { n=(n||'').trim().toLowerCase(); return n ? S.clientes.find(k=>k.nome.toLowerCase()===n) : null; };
+function modalFechar(){
+  const c = S.abertas[mesaAtual], pend = pendentes(c);
+  usarBrinde = false;
+  const sug = c.cliente || (mesaAtual[0]==='V' && acharCli(c.nome) ? c.nome : '');
+  abreModal(`<h3>Fechar ${esc(nomeMesa(mesaAtual))}</h3>
+    <div class="tot" id="ftot">${fmt(total(c))}</div>
+    ${pend?`<div class="warn">⚠️ ${pend} item(ns) ainda não foi pro papel do pedido.</div>`:''}
+    <div class="f"><span>⭐ Cliente do cartão fidelidade (opcional)</span><input id="fcli" list="lcli" value="${esc(sug)}" placeholder="Nome do cliente" oninput="fidInfo()" autocomplete="off"><datalist id="lcli">${S.clientes.map(k=>`<option value="${esc(k.nome)}">`).join('')}</datalist></div>
+    <div id="finfo"></div>
+    <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>Imprimir a conta pro cliente</span></label>
+    <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${p}</button>`).join('')}</div>
+    <button class="btn ghost full" onclick="fechaModal()">Voltar</button>`);
+  fidInfo();
+}
+function fidInfo(){
+  const el=$('#fcli'); if(!el) return;
+  const n=el.value.trim(), k=acharCli(n), meta=S.cfg.fidMeta, c=S.abertas[mesaAtual];
+  let h='';
+  if(!n) usarBrinde=false;
+  else if(!k){ usarBrinde=false; h=`<p class="muted">Cliente novo: vai ganhar o 1º carimbo.</p>`; }
+  else {
+    const ja = k.ultFeira===S.feiraInicio;
+    h = `<p class="muted"><b>${esc(k.nome)}</b>: ${k.carimbos}/${meta} carimbos · ${k.visitas} visita(s)${ja?' · já ganhou o carimbo desta feira':''}</p>`;
+    if(k.carimbos>=meta) h += `<label class="op"><input type="checkbox" ${usarBrinde?'checked':''} onchange="usarBrinde=this.checked;fidInfo()"> <span><b>🎁 Usar o brinde agora</b><br><small class="muted">${esc(S.cfg.brindeNome)} · desconta ${fmt(S.cfg.brindeValor)}</small></span></label>`;
+    else usarBrinde=false;
+  }
+  $('#finfo').innerHTML = h;
+  $('#ftot').textContent = fmt(Math.max(0, total(c)-(usarBrinde?S.cfg.brindeValor:0)));
+}
+async function fechar(pag){
+  const k=mesaAtual, c=S.abertas[k];
+  const nomeCli = ($('#fcli')?.value||'').trim();
+  const itens = c.itens.map(({nome,preco,qtd,obs})=>({nome,preco,qtd,obs}));
+  let tot = total(c), cli = null, ganhou = false;
+  if(nomeCli){
+    cli = acharCli(nomeCli);
+    if(!cli){ cli = {id:Date.now(), nome:nomeCli, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}; S.clientes.push(cli); }
+    if(usarBrinde && cli.carimbos>=S.cfg.fidMeta){
+      const d = Math.min(S.cfg.brindeValor, tot);
+      itens.push({nome:'Brinde fidelidade', preco:-d, qtd:1, obs:''}); tot -= d;
+      cli.carimbos -= S.cfg.fidMeta; cli.resgates = (cli.resgates||0)+1;
+    }
+    if(cli.ultFeira!==S.feiraInicio){ cli.carimbos++; cli.visitas++; cli.ultFeira=S.feiraInicio; ganhou = true; }
+    cli.gasto += tot; cli.ultima = Date.now();
+  }
+  const v = {id:Date.now(), mesa:nomeMesa(k), itens, total:tot, pag, ts:Date.now(), aberto:c.aberto, cliente:cli?cli.nome:'', fid:cli?cli.carimbos:null};
+  S.vendas.push(v); delete S.abertas[k]; save(); fechaModal();
+  if(imprimeConta) await imprimir(tConta(v));
+  toast(`${v.mesa} fechada · ${fmt(v.total)} no ${pag}`);
+  if(cli && ganhou && cli.carimbos>=S.cfg.fidMeta) setTimeout(()=>alert(`🎁 ${cli.nome} completou ${S.cfg.fidMeta} carimbos!\nNa próxima compra pode usar o brinde: ${S.cfg.brindeNome}.`), 300);
+  go('mesas');
+}
+
+/* ================== RESUMO ================== */
+function resumoDe(vendas){
+  const r = {total:0, n:vendas.length, pag:{}, itens:{}};
+  vendas.forEach(v=>{
+    r.total += v.total; r.pag[v.pag] = (r.pag[v.pag]||0) + v.total;
+    v.itens.forEach(it=>{ if(it.preco<0) return; const o = r.itens[it.nome] ||= {q:0, v:0}; o.q += it.qtd; o.v += it.qtd*it.preco; });
+  });
+  r.top = Object.entries(r.itens).sort((a,b)=>b[1].q-a[1].q);
+  return r;
+}
+function vResumo(){
+  const r = resumoDe(S.vendas);
+  const abertas = Object.values(S.abertas).filter(c=>c.itens.length);
+  let h = `<div class="sec">Feira aberta desde ${dataHora(S.feiraInicio)}</div><div class="kpis">
+    <div class="kpi big"><small>Total vendido</small><b>${fmt(r.total)}</b></div>
+    <div class="kpi"><small>Contas fechadas</small><b>${r.n}</b></div>
+    <div class="kpi"><small>Ticket médio</small><b>${fmt(r.n?r.total/r.n:0)}</b></div></div>`;
+  if(abertas.length) h += `<div class="warn">${abertas.length} mesa(s) ainda aberta(s): ${fmt(abertas.reduce((a,c)=>a+total(c),0))} fora desse total.</div>`;
+  h += `<div class="card"><b>Por forma de pagamento</b>`;
+  PAGS.forEach(p=>{ const v=r.pag[p]||0; if(!v) return;
+    h += `<div style="margin-top:8px"><div class="row" style="border:0;padding:0"><span>${p}</span><b>${fmt(v)}</b></div><div class="bar"><i style="width:${r.total?v/r.total*100:0}%"></i></div></div>`; });
+  if(!r.n) h += `<p class="muted">Nenhuma conta fechada ainda.</p>`;
+  h += `</div><div class="card"><b>Mais vendidos</b>`;
+  r.top.slice(0,12).forEach(([n,o])=> h += `<div class="row"><span>${o.q}x ${esc(n)}</span><b>${fmt(o.v)}</b></div>`);
+  if(!r.top.length) h += `<p class="muted">—</p>`;
+  h += `</div><div class="card"><b>Contas fechadas</b>`;
+  [...S.vendas].reverse().forEach(v=> h += `<div class="vd"><span class="h">${hora(v.ts)}</span><span class="m">${esc(v.mesa)}${v.cliente?' · ⭐'+esc(v.cliente):''} · ${v.pag}</span><b>${fmt(v.total)}</b><button onclick="reabrir(${v.id})">reabrir</button><button onclick="reimpConta(${v.id})">🖨</button></div>`);
+  if(!S.vendas.length) h += `<p class="muted">—</p>`;
+  h += `</div>
+    <button class="btn y full" onclick="copiarResumo()">📋 Copiar resumo (pra mandar no chat)</button>
+    <button class="btn full" onclick="imprimir(tResumo())">🖨 Imprimir resumo</button>
+    <button class="btn bad full" onclick="encerrarFeira()">Encerrar feira e zerar</button>`;
+  if(S.historico.length){
+    h += `<div class="sec">Feiras anteriores</div><div class="card">`;
+    [...S.historico].reverse().forEach(f=> h += `<div class="row"><span>${dataHora(f.inicio)} → ${hora(f.fim)}<br><small class="muted">${f.n} contas · ${Object.entries(f.pag).map(([p,v])=>p+' '+fmt(v)).join(' · ')}</small></span><b>${fmt(f.total)}</b></div>`);
+    h += `</div>`;
+  }
+  return h;
+}
+function textoResumo(){
+  const r = resumoDe(S.vendas);
+  let t = `Feira ${dataHora(S.feiraInicio)} até ${dataHora(Date.now())}\nTotal: ${fmt(r.total)} (${r.n} contas)\n`;
+  PAGS.forEach(p=>{ if(r.pag[p]) t += `${p}: ${fmt(r.pag[p])}\n`; });
+  t += `Vendidos:\n` + r.top.map(([n,o])=>`${o.q}x ${n} = ${fmt(o.v)}`).join('\n');
+  return t;
+}
+async function copiarResumo(){
+  const t = textoResumo();
+  try{ await navigator.clipboard.writeText(t); toast('Resumo copiado ✓'); }
+  catch(e){ prompt('Copie o texto:', t); }
+}
+function reabrir(id){
+  const i = S.vendas.findIndex(v=>v.id===id); if(i<0) return;
+  const v = S.vendas[i];
+  if(!confirm(`Reabrir ${v.mesa} (${fmt(v.total)})? A venda sai do total até fechar de novo.`)) return;
+  let k = v.mesa.startsWith('Mesa ') ? 'M'+v.mesa.slice(5) : null;
+  if(!k || (S.abertas[k] && S.abertas[k].itens.length)){ k='V'+(S.seq++); }
+  S.abertas[k] = {nome:v.mesa, itens:v.itens.map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
+  S.vendas.splice(i,1); save(); abrir(k);
+}
+function reimpConta(id){ const v=S.vendas.find(v=>v.id===id); if(v) imprimir(tConta(v)); }
+function encerrarFeira(){
+  const ab = Object.values(S.abertas).filter(c=>c.itens.length).length;
+  if(ab && !confirm(`Ainda tem ${ab} mesa(s) aberta(s). Elas continuam abertas pra próxima feira. Encerrar mesmo assim?`)) return;
+  if(!confirm('Encerrar a feira? O resumo vai pro histórico e o contador zera.')) return;
+  const r = resumoDe(S.vendas);
+  if(r.n) S.historico.push({inicio:S.feiraInicio, fim:Date.now(), total:r.total, n:r.n, pag:r.pag, top:r.top.slice(0,10)});
+  if(S.historico.length>60) S.historico.shift();
+  S.vendas = []; S.feiraInicio = Date.now(); save(); render(); toast('Feira encerrada ✓');
+}
+
+/* ================== CLIENTES ================== */
+let buscaCli = '';
+function vClientes(){
+  const meta=S.cfg.fidMeta, prontos=S.clientes.filter(k=>k.carimbos>=meta).length;
+  return `<div class="kpis"><div class="kpi"><small>Clientes</small><b>${S.clientes.length}</b></div><div class="kpi"><small>Brindes liberados</small><b>${prontos}</b></div></div>
+  <div class="card"><b>⭐ Cartão fidelidade:</b> ${meta} carimbos = ${esc(S.cfg.brindeNome)} grátis.<br><small class="muted">Ganha 1 carimbo por feira, quando você põe o nome do cliente ao fechar a conta.</small></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><input style="flex:1" placeholder="🔎 Buscar cliente" value="${esc(buscaCli)}" oninput="buscaCli=this.value;listaCli()"><button class="btn y" onclick="novoCli()">+ Novo</button></div>
+  <div id="lcl">${htmlCli()}</div>`;
+}
+function listaCli(){ const el=$('#lcl'); if(el) el.innerHTML=htmlCli(); }
+function htmlCli(){
+  const meta=S.cfg.fidMeta, b=buscaCli.trim().toLowerCase();
+  const lista = S.clientes.filter(k=>k.nome.toLowerCase().includes(b)).sort((a,c)=>(c.carimbos>=meta)-(a.carimbos>=meta) || c.ultima-a.ultima);
+  if(!lista.length) return `<p class="muted">${S.clientes.length?'Ninguém com esse nome.':'Nenhum cliente ainda. Na hora de fechar a conta, digite o nome do cliente no campo ⭐.'}</p>`;
+  return lista.map(k=>{
+    const n=Math.max(meta,k.carimbos); let dots='';
+    for(let i=0;i<n;i++) dots+=`<i class="${i<k.carimbos?'on':''}"></i>`;
+    return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(k.nome)}</b>${k.carimbos>=meta?'<span class="badge">🎁 brinde liberado</span>':''}</div>
+      <div class="dots">${dots}</div>
+      <small class="muted">${k.carimbos}/${meta} carimbos · ${k.visitas} visita(s) · gastou ${fmt(k.gasto)} · última: ${k.ultima?dataHora(k.ultima):'—'}${k.resgates?` · ${k.resgates} brinde(s) usado(s)`:''}</small>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+        <button class="btn sm ghost" onclick="carimbo(${k.id},1)">+1 carimbo</button><button class="btn sm ghost" onclick="carimbo(${k.id},-1)">−1</button>
+        ${k.carimbos>=meta?`<button class="btn sm ok" onclick="resgatar(${k.id})">🎁 Resgatar</button>`:''}
+        <button class="btn sm ghost" onclick="renomeiaCli(${k.id})">✏️</button><button class="btn sm ghost" onclick="delCli(${k.id})">🗑</button>
+      </div></div>`;
+  }).join('');
+}
+const cliPorId = id => S.clientes.find(k=>k.id===id);
+function novoCli(){
+  const n=(prompt('Nome do cliente (dica: nome + apelido, ex.: "Jovair da moto")')||'').trim(); if(!n) return;
+  if(acharCli(n)){ alert('Já existe um cliente com esse nome.'); return; }
+  S.clientes.push({id:Date.now(), nome:n, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}); save(); render();
+}
+function carimbo(id,d){ const k=cliPorId(id); k.carimbos=Math.max(0,k.carimbos+d); save(); listaCli(); }
+function resgatar(id){ const k=cliPorId(id); if(!confirm(`Entregar o brinde (${S.cfg.brindeNome}) pra ${k.nome}?\nVai descontar ${S.cfg.fidMeta} carimbos.`)) return;
+  k.carimbos-=S.cfg.fidMeta; k.resgates=(k.resgates||0)+1; save(); render(); toast('Brinde entregue 🎁'); }
+function renomeiaCli(id){ const k=cliPorId(id); const n=(prompt('Novo nome:',k.nome)||'').trim(); if(!n||n===k.nome) return;
+  if(acharCli(n)){ alert('Já existe um cliente com esse nome.'); return; } k.nome=n; save(); render(); }
+function delCli(id){ const k=cliPorId(id); if(confirm(`Apagar ${k.nome} da fidelidade?`)){ S.clientes=S.clientes.filter(x=>x.id!==id); save(); render(); } }
+
+/* ================== AJUSTES ================== */
+function vAjustes(){
+  const m = S.cfg.modo;
+  let h = `<div class="sec">Impressora</div><div class="card">
+    <label class="op"><input type="radio" name="modo" ${m==='ble'?'checked':''} onchange="S.cfg.modo='ble';save();render()"><span><b>Bluetooth direto</b><br><small class="muted">A página fala direto com a impressora. Precisa de impressora com Bluetooth 4.0/BLE.</small></span></label>
+    <label class="op"><input type="radio" name="modo" ${m==='rawbt'?'checked':''} onchange="S.cfg.modo='rawbt';save();render()"><span><b>Pelo app RawBT</b><br><small class="muted">Use se a impressora não aparecer no modo direto. Instale o RawBT (Play Store), pareie a impressora nele uma vez e pronto.</small></span></label>
+    ${m==='ble'?`<button class="btn full" onclick="conectar()">🔗 ${bt.ch?'Reconectar':'Conectar'} impressora</button>`:''}
+    <button class="btn y full" onclick="imprimir(tTeste())">🖨 Imprimir teste</button>
+    <div class="f"><span>Largura do papel</span><select onchange="S.cfg.cols=+this.value;save()"><option value="32" ${S.cfg.cols==32?'selected':''}>58 mm (mais comum)</option><option value="48" ${S.cfg.cols==48?'selected':''}>80 mm</option></select></div>
+    <div class="f"><span>Letra do pedido (cozinha)</span><select onchange="S.cfg.letra=this.value;save()"><option value="grande" ${(S.cfg.letra||'grande')==='grande'?'selected':''}>GRANDE (dobro de largura e altura)</option><option value="alta" ${S.cfg.letra==='alta'?'selected':''}>Média (com preço ao lado)</option></select></div>
+    <div class="f"><span>Nome no topo do papel</span><input value="${esc(S.cfg.nome)}" onchange="S.cfg.nome=this.value;save()"></div>
+    <div class="f"><span>Mensagem no fim da conta</span><input value="${esc(S.cfg.rodape)}" onchange="S.cfg.rodape=this.value;save()"></div>
+  </div>
+  <div class="sec">Cartão fidelidade</div><div class="card">
+    <div class="f"><span>Carimbos pra ganhar o brinde</span><input type="number" inputmode="numeric" min="1" max="30" value="${S.cfg.fidMeta}" onchange="S.cfg.fidMeta=Math.max(1,Math.min(30,+this.value||10));save()"></div>
+    <div class="f"><span>Qual é o brinde</span><input value="${esc(S.cfg.brindeNome)}" onchange="S.cfg.brindeNome=this.value;save()"></div>
+    <div class="f"><span>Valor descontado no brinde (R$)</span><input type="number" step="0.5" inputmode="decimal" value="${S.cfg.brindeValor}" onchange="S.cfg.brindeValor=parseFloat(String(this.value).replace(',','.'))||0;save()"></div>
+  </div>
+  <div class="sec">Mesas</div><div class="card"><div class="f"><span>Quantidade de mesas</span><input type="number" inputmode="numeric" min="1" max="60" value="${S.mesas}" onchange="S.mesas=Math.max(1,Math.min(60,+this.value||1));save()"></div></div>
+  <div class="sec">Cardápio e preços</div><div class="card"><p class="muted" style="margin-top:0">Mudou o preço aqui, vale pras próximas vendas. Comanda já aberta fica com o preço antigo.</p>`;
+  const cats = [...new Set(S.cardapio.map(x=>x.cat))];
+  cats.forEach(ct=>{
+    h += `<div class="gt" style="margin-top:12px">${esc(ct)}</div>`;
+    S.cardapio.forEach((x,i)=>{ if(x.cat!==ct) return;
+      h += `<div class="ed"><input value="${esc(x.nome)}" onchange="editItem(${i},'nome',this.value)"><input type="number" step="0.5" inputmode="decimal" value="${x.preco}" onchange="editItem(${i},'preco',this.value)"><button onclick="delItem(${i})">✕</button></div>`; });
+    h += `<button class="btn sm ghost" data-c="${esc(ct)}" onclick="addItem(this.dataset.c)">+ item em ${esc(ct)}</button>`;
+  });
+  h += `<button class="btn sm full" onclick="addItem()">+ Nova categoria</button></div>
+  <div class="sec">Backup</div><div class="card">
+    <button class="btn full" onclick="exportar()">⬇️ Baixar backup</button>
+    <label class="btn ghost full" style="display:block;text-align:center">⬆️ Restaurar backup<input type="file" accept=".json" hidden onchange="importar(this)"></label>
+    <button class="btn ghost full" onclick="if(confirm('Voltar o cardápio pro padrão?')){S.cardapio=novoEstado().cardapio;save();render()}">Restaurar cardápio padrão</button>
+    <button class="btn bad full" onclick="if(confirm('Apagar TUDO (mesas, vendas, histórico)?')){S=novoEstado();save();render()}">Apagar tudo</button>
+  </div>
+  <div class="help">Dica: no Chrome, toque nos ⋮ → <b>Adicionar à tela inicial</b>. Aí abre igual app. Os dados ficam salvos no celular.</div>`;
+  return h;
+}
+function editItem(i,f,v){ S.cardapio[i][f] = f==='preco' ? (parseFloat(String(v).replace(',','.'))||0) : v.trim(); save(); }
+function delItem(i){ if(confirm(`Tirar "${S.cardapio[i].nome}" do cardápio?`)){ S.cardapio.splice(i,1); save(); render(); } }
+function addItem(ct){
+  if(!ct){ ct = prompt('Nome da nova categoria:'); if(!ct) return; }
+  const nome = prompt('Nome do item:'); if(!nome) return;
+  const preco = parseFloat((prompt('Preço (R$):','0')||'0').replace(',','.'))||0;
+  let pos = -1; S.cardapio.forEach((x,i)=>{ if(x.cat===ct) pos=i; });
+  const novo = {id:'i'+Date.now(), cat:ct.trim(), nome:nome.trim(), preco};
+  if(pos<0) S.cardapio.push(novo); else S.cardapio.splice(pos+1,0,novo);
+  save(); render();
+}
+function exportar(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
+  a.download='comandas-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+}
+function importar(inp){
+  const f=inp.files[0]; if(!f) return;
+  f.text().then(t=>{ const s=JSON.parse(t); if(!s.cardapio) throw 0; S=s; save(); render(); toast('Backup restaurado ✓'); })
+   .catch(()=>alert('Arquivo de backup inválido.'));
+}
+
+/* ================== CUPOM (ESC/POS) ================== */
+const W = () => S.cfg.cols || 32;
+const tx = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[ºª]/g,'').replace(/[^\x20-\x7E]/g,'');
+class Cupom{
+  constructor(){ this.b=[0x1B,0x40]; }
+  raw(...a){ this.b.push(...a); return this; }
+  txt(s){ for(const ch of tx(s)) this.b.push(ch.charCodeAt(0)); return this; }
+  ln(s=''){ return this.txt(s).raw(0x0A); }
+  center(){ return this.raw(0x1B,0x61,1); }
+  left(){ return this.raw(0x1B,0x61,0); }
+  bold(on){ return this.raw(0x1B,0x45,on?1:0); }
+  size(n){ return this.raw(0x1D,0x21,n); } // 0 normal, 1 alto, 0x11 grande
+  sep(c='-'){ return this.ln(c.repeat(W())); }
+  lr(a,b){ a=tx(a); b=tx(b); const w=W();
+    if(a.length+b.length+1>w){ this.ln(a); return this.ln(b.padStart(w)); }
+    return this.ln(a+' '.repeat(w-a.length-b.length)+b); }
+  fim(){ return this.raw(0x1B,0x64,4); }
+  bytes(){ return new Uint8Array(this.b); }
+}
+function tPedido(k, linhas, reimp){
+  const c=S.abertas[k], t=new Cupom();
+  t.center().bold(1).ln(S.cfg.nome).bold(0)
+   .size(0x11).ln(tx(nomeMesa(k)).toUpperCase()).size(0)
+   .ln((reimp?'REIMPRESSAO  ':'PEDIDO  ')+dataHora(Date.now())).left().sep('=');
+  const grande = (S.cfg.letra||'grande')==='grande';
+  linhas.forEach(l=>{
+    if(grande){ t.bold(1).size(0x11).ln(l.q+'x '+l.nome).size(0); if(l.obs) t.size(1).ln('  > '+l.obs).size(0); t.bold(0).ln(); }
+    else { t.bold(1).size(1).lr(l.q+'x '+l.nome, fmt(l.q*l.preco)).size(0).bold(0); if(l.obs) t.ln('   > '+l.obs); }
+  });
+  t.sep('=').lr('Total da mesa ate agora:', fmt(total(c)));
+  return t.fim().bytes();
+}
+function tConta(v){
+  const t=new Cupom();
+  t.center().bold(1).size(1).ln(S.cfg.nome).size(0).bold(0).ln(v.mesa+'  '+dataHora(v.ts)).left().sep();
+  v.itens.forEach(it=>{
+    t.lr(it.qtd+'x '+it.nome, fmt(it.qtd*it.preco));
+    if(it.qtd>1) t.ln('   '+it.qtd+' x '+fmt(it.preco));
+    if(it.obs) t.ln('   > '+it.obs);
+  });
+  t.sep().center().bold(1).size(0x11).ln('TOTAL '+fmt(v.total)).size(0).bold(0)
+   .ln('Pagamento: '+v.pag);
+  if(v.cliente){ t.ln().ln('Cliente: '+v.cliente).bold(1).ln('Fidelidade: '+v.fid+'/'+S.cfg.fidMeta+' carimbos').bold(0);
+    if(v.fid>=S.cfg.fidMeta) t.ln('BRINDE LIBERADO NA PROXIMA!'); }
+  t.ln().ln(S.cfg.rodape).ln('(nao e documento fiscal)');
+  return t.fim().bytes();
+}
+function tResumo(){
+  const r=resumoDe(S.vendas), t=new Cupom();
+  t.center().bold(1).ln('RESUMO DA FEIRA').bold(0).ln(dataHora(S.feiraInicio)+' a '+dataHora(Date.now())).left().sep();
+  t.bold(1).lr('TOTAL', fmt(r.total)).bold(0).lr('Contas', String(r.n));
+  PAGS.forEach(p=>{ if(r.pag[p]) t.lr(p, fmt(r.pag[p])); });
+  t.sep(); r.top.forEach(([n,o])=>t.lr(o.q+'x '+n, fmt(o.v)));
+  return t.fim().bytes();
+}
+function tTeste(){
+  const t=new Cupom();
+  t.center().bold(1).size(0x11).ln('TESTE OK').size(0).bold(0).ln(S.cfg.nome).ln(dataHora(Date.now())).left().sep()
+   .lr('1x Pastel de carne', fmt(16)).lr('2x Refri lata', fmt(10)).sep().center().ln('Se leu isso, ta funcionando!');
+  return t.fim().bytes();
+}
+
+/* ================== BLUETOOTH ================== */
+const SERVICOS = [
+  '000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+  '49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb',
+  '0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb',
+  '0000ae30-0000-1000-8000-00805f9b34fb','0000af30-0000-1000-8000-00805f9b34fb'
+];
+const bt = {dev:null, ch:null};
+function renderChip(){
+  const c=$('#chip');
+  if(S.cfg.modo==='rawbt'){ c.textContent='🖨 RawBT'; c.className='chip on'; return; }
+  const on = bt.ch && bt.dev?.gatt?.connected;
+  c.textContent = on ? '🖨 Conectada' : '🖨 Conectar'; c.className = 'chip'+(on?' on':'');
+}
+function chipClick(){ if(S.cfg.modo==='rawbt'){ go('ajustes'); return; } conectar(); }
+async function conectar(){
+  if(!navigator.bluetooth){ alert('Esse navegador não libera Bluetooth pra página.\n\nAbra no Google Chrome do Android, ou vá em Ajustes e use o modo RawBT.'); return false; }
+  try{
+    const dev = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:SERVICOS});
+    bt.dev = dev; bt.ch = null;
+    dev.addEventListener('gattserverdisconnected', ()=>{ bt.ch=null; renderChip(); });
+    await ligar(); toast('Impressora conectada ✓'); return true;
+  }catch(e){
+    if(e.name!=='NotFoundError') alert('Não conectou: '+e.message+'\n\nSe a impressora não aparece na lista, use o modo RawBT nos Ajustes.');
+    renderChip(); return false;
+  }
+}
+async function ligar(){
+  const srv = await bt.dev.gatt.connect();
+  const svcs = await srv.getPrimaryServices();
+  for(const s of svcs){
+    let chs; try{ chs = await s.getCharacteristics(); }catch(e){ continue; }
+    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; renderChip(); return; } }
+  }
+  throw new Error('não achei o canal de impressão dessa impressora');
+}
+async function enviarBLE(bytes){
+  if(!bt.dev){ if(!await conectar()) throw new Error('sem impressora conectada'); }
+  if(!bt.ch || !bt.dev.gatt.connected) await ligar();
+  const semResp = bt.ch.properties.writeWithoutResponse;
+  for(let i=0;i<bytes.length;i+=100){
+    const parte = bytes.slice(i,i+100);
+    if(semResp){ await bt.ch.writeValueWithoutResponse(parte); await sleep(25); }
+    else await bt.ch.writeValueWithResponse(parte);
+  }
+}
+function enviarRawBT(bytes){
+  let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+  location.href = 'intent:base64,'+btoa(bin)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+}
+async function imprimir(bytes){
+  try{
+    if(S.cfg.modo==='rawbt') enviarRawBT(bytes); else await enviarBLE(bytes);
+    return true;
+  }catch(e){
+    toast('⚠️ Não imprimiu');
+    if(e.message!=='sem impressora conectada') alert('Falha na impressão: '+e.message+'\n\nConfira se a impressora está ligada e perto do celular, e toque em "Conectar".');
+    renderChip(); return false;
+  }
+}
+
+/* ================== TELA LIGADA ================== */
+let wl=null;
+async function acordaTela(){ try{ if('wakeLock' in navigator && !wl){ wl=await navigator.wakeLock.request('screen'); wl.addEventListener('release',()=>wl=null);} }catch(e){} }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ wl=null; acordaTela(); render(); } });
+setInterval(()=>{ if(view==='mesas') render(); }, 60000);
+
+render();
+</script>
+</body>
+</html>
