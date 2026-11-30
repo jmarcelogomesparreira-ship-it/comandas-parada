@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2b2f33">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>Parada Obrigatória · Comandas</title>
 <style>
 :root{--bg:#e7e4de;--card:#fff;--ink:#22262a;--mut:#6b7178;--gr:#2b2f33;--gr2:#3a3f45;--y:#f2c230;--ok:#1f9d55;--bad:#d64545;--line:#e3e0da}
@@ -868,6 +871,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 setInterval(()=>{ if(view==='mesas') render(); }, 60000);
 
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ================== GOOGLE PLANILHAS ================== */
 let sincronizando = false;
