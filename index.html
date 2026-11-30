@@ -473,6 +473,7 @@ function encerrarFeira(){
   if(r.n) S.historico.push({inicio:S.feiraInicio, fim:Date.now(), total:r.total, n:r.n, pag:r.pag, top:r.top.slice(0,10)});
   if(S.historico.length>60) S.historico.shift();
   S.feiraInicio = Date.now(); save(); render(); toast('Feira encerrada ✓');
+  setTimeout(()=>{ if(confirm('Baixar o backup agora? (guarda clientes e vendas no seu celular, na pasta Downloads)')) exportar(); }, 400);
 }
 
 /* ================== ANÁLISE ================== */
@@ -683,6 +684,7 @@ function vAjustes(){
   });
   h += `<button class="btn sm full" onclick="addItem()">+ Nova categoria</button></div>
   <div class="sec">Backup</div><div class="card">
+    <p class="muted" style="margin-top:0">Último backup: <b>${S.ultBackup?dataHora(S.ultBackup):'nunca'}</b>${S.ultBackup && Date.now()-S.ultBackup>7*864e5?' ⚠️ faz mais de 1 semana':''}<br>Os dados ficam salvos no Chrome deste celular. Desligar o celular não apaga. O que apaga: limpar os dados do Chrome, trocar ou perder o celular. Por isso faça o backup.</p>
     <button class="btn full" onclick="exportar()">⬇️ Baixar backup</button>
     <label class="btn ghost full" style="display:block;text-align:center">⬆️ Restaurar backup<input type="file" accept=".json" hidden onchange="importar(this)"></label>
     <button class="btn ghost full" onclick="if(confirm('Voltar o cardápio pro padrão?')){S.cardapio=novoEstado().cardapio;save();render()}">Restaurar cardápio padrão</button>
@@ -704,6 +706,7 @@ function addItem(ct){
   save(); render();
 }
 function exportar(){
+  S.ultBackup = Date.now(); save();
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
   a.download='comandas-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
@@ -853,6 +856,7 @@ async function acordaTela(){ try{ if('wakeLock' in navigator && !wl){ wl=await n
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ wl=null; acordaTela(); render(); } });
 setInterval(()=>{ if(view==='mesas') render(); }, 60000);
 
+try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 render();
 </script>
 </body>
