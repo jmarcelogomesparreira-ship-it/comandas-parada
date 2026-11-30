@@ -359,6 +359,7 @@ const acharCli = n => { n=(n||'').trim().toLowerCase(); return n ? S.clientes.fi
 function modalFechar(){
   const c = S.abertas[mesaAtual], pend = pendentes(c);
   usarBrinde = false;
+  if(!S.cfg.temImpressora) imprimeConta = false;
   const sug = c.cliente || (mesaAtual[0]==='V' && acharCli(c.nome) ? c.nome : '');
   abreModal(`<h3>Fechar ${esc(nomeMesa(mesaAtual))}</h3>
     <div class="tot" id="ftot">${fmt(total(c))}</div>
@@ -404,7 +405,7 @@ async function fechar(pag){
   const v = {id:Date.now(), feira:S.feiraInicio, mesa:nomeMesa(k), itens, total:tot, pag, ts:Date.now(), aberto:c.aberto, cliente:cli?cli.nome:'', fid:cli?cli.carimbos:null};
   if(cli) v.cli = {nome:cli.nome, carimbos:cli.carimbos, visitas:cli.visitas, gasto:cli.gasto, ultima:cli.ultima, resgates:cli.resgates||0};
   S.vendas.push(v); S.fila.push(v.id); delete S.abertas[k]; save(); fechaModal(); sincronizar();
-  if(imprimeConta) await imprimir(tConta(v));
+  if(imprimeConta) await imprimir(tConta(v), false);
   toast(`${v.mesa} fechada · ${fmt(v.total)} no ${pag}`);
   if(cli && ganhou && cli.carimbos>=S.cfg.fidMeta) setTimeout(()=>alert(`🎁 ${cli.nome} completou ${S.cfg.fidMeta} carimbos!\nNa próxima compra pode usar o brinde: ${S.cfg.brindeNome}.`), 300);
   go('mesas');
@@ -835,12 +836,15 @@ async function ligar(){
   const svcs = await srv.getPrimaryServices();
   for(const s of svcs){
     let chs; try{ chs = await s.getCharacteristics(); }catch(e){ continue; }
-    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; renderChip(); return; } }
+    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; if(!S.cfg.temImpressora){ S.cfg.temImpressora=true; imprimeConta=true; save(); } renderChip(); return; } }
   }
   throw new Error('não achei o canal de impressão dessa impressora');
 }
-async function enviarBLE(bytes){
-  if(!bt.dev){ if(!await conectar()) throw new Error('sem impressora conectada'); }
+async function enviarBLE(bytes, interativo=true){
+  if(!bt.dev){
+    if(!interativo || !confirm('A impressora não está conectada. Conectar agora?')) throw new Error('sem impressora conectada');
+    if(!await conectar()) throw new Error('sem impressora conectada');
+  }
   if(!bt.ch || !bt.dev.gatt.connected) await ligar();
   const semResp = bt.ch.properties.writeWithoutResponse;
   for(let i=0;i<bytes.length;i+=100){
@@ -853,9 +857,9 @@ function enviarRawBT(bytes){
   let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
   location.href = 'intent:base64,'+btoa(bin)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
 }
-async function imprimir(bytes){
+async function imprimir(bytes, interativo=true){
   try{
-    if(S.cfg.modo==='rawbt') enviarRawBT(bytes); else await enviarBLE(bytes);
+    if(S.cfg.modo==='rawbt') enviarRawBT(bytes); else await enviarBLE(bytes, interativo);
     return true;
   }catch(e){
     toast('⚠️ Não imprimiu');
