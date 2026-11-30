@@ -24,3 +24,14 @@ Sistema de comandas da barraca na feira de Iturama: lança o pedido por mesa, im
 - **Ajustes:** preços, cardápio, número de mesas e backup.
 
 Os dados ficam salvos no próprio celular. De vez em quando, faça um backup.
+
+## Ligação com o Google Planilhas
+A planilha **Parada Obrigatória – Controle** recebe cada conta fechada (abas Vendas e Clientes) e calcula estoque, preços e o painel.
+
+1. Na planilha: **Extensões → Apps Script**. Apague o que estiver lá, cole o conteúdo de `apps-script.gs` e salve.
+2. **Implantar → Nova implantação → tipo "App da Web"**. Executar como: **Eu**. Quem pode acessar: **Qualquer pessoa**. Autorize com sua conta Google.
+3. Copie o endereço que termina em `/exec`.
+4. No app: **Ajustes → Google Planilhas** → cole o endereço → **Testar conexão**.
+5. A senha padrão é `parada2026` (aba Config da planilha, célula B12). Se mudar lá, mude no app também.
+
+Sem internet na feira, as vendas ficam na fila e sobem sozinhas quando a internet voltar.

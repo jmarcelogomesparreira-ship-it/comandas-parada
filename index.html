@@ -165,6 +165,8 @@ function load(){
 let S = load();
 (function migra(){
   S.clientes ||= [];
+  S.fila ||= []; S.filaApagar ||= [];
+  S.cfg.gsUrl ??= ''; S.cfg.gsSenha ??= 'parada2026';
   S.cfg.cozinha ||= ['Pastéis','Mistos','Duplos','Combos'];
   S.cfg.obsRapidas ||= ['Sem orégano','Bem passado','Mais sequinho','Cortar no meio','Pra viagem'];
   S.vendas.forEach(v=>{ if(v.feira==null) v.feira=S.feiraInicio; });
@@ -397,7 +399,8 @@ async function fechar(pag){
     cli.gasto += tot; cli.ultima = Date.now();
   }
   const v = {id:Date.now(), feira:S.feiraInicio, mesa:nomeMesa(k), itens, total:tot, pag, ts:Date.now(), aberto:c.aberto, cliente:cli?cli.nome:'', fid:cli?cli.carimbos:null};
-  S.vendas.push(v); delete S.abertas[k]; save(); fechaModal();
+  if(cli) v.cli = {nome:cli.nome, carimbos:cli.carimbos, visitas:cli.visitas, gasto:cli.gasto, ultima:cli.ultima, resgates:cli.resgates||0};
+  S.vendas.push(v); S.fila.push(v.id); delete S.abertas[k]; save(); fechaModal(); sincronizar();
   if(imprimeConta) await imprimir(tConta(v));
   toast(`${v.mesa} fechada · ${fmt(v.total)} no ${pag}`);
   if(cli && ganhou && cli.carimbos>=S.cfg.fidMeta) setTimeout(()=>alert(`🎁 ${cli.nome} completou ${S.cfg.fidMeta} carimbos!\nNa próxima compra pode usar o brinde: ${S.cfg.brindeNome}.`), 300);
@@ -462,7 +465,7 @@ function reabrir(id){
   let k = v.mesa.startsWith('Mesa ') ? 'M'+v.mesa.slice(5) : null;
   if(!k || (S.abertas[k] && S.abertas[k].itens.length)){ k='V'+(S.seq++); }
   S.abertas[k] = {nome:v.mesa, itens:v.itens.map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
-  S.vendas.splice(i,1); save(); abrir(k);
+  S.vendas.splice(i,1); S.fila = S.fila.filter(x=>x!==id); S.filaApagar.push(id); save(); sincronizar(); abrir(k);
 }
 function reimpConta(id){ const v=S.vendas.find(v=>v.id===id); if(v) imprimir(tConta(v)); }
 function encerrarFeira(){
@@ -683,6 +686,14 @@ function vAjustes(){
     h += `<button class="btn sm ghost" data-c="${esc(ct)}" onclick="addItem(this.dataset.c)">+ item em ${esc(ct)}</button>`;
   });
   h += `<button class="btn sm full" onclick="addItem()">+ Nova categoria</button></div>
+  <div class="sec">Google Planilhas</div><div class="card">
+    <p class="muted" style="margin-top:0">Cada conta fechada vai sozinha pra sua planilha. Sem internet, ela espera e manda depois.</p>
+    <div class="f"><span>Endereço do script (termina em /exec)</span><input id="gsurl" value="${esc(S.cfg.gsUrl)}" placeholder="https://script.google.com/macros/s/.../exec" onchange="S.cfg.gsUrl=this.value.trim();save();render()"></div>
+    <div class="f"><span>Senha (a mesma da aba Config da planilha)</span><input value="${esc(S.cfg.gsSenha)}" onchange="S.cfg.gsSenha=this.value.trim();save()"></div>
+    <p class="muted">${S.cfg.gsUrl?(S.fila.length?`⏳ ${S.fila.length} venda(s) esperando envio.`:'✅ Tudo enviado.'):'Não configurado.'}${S.ultSync?' Último envio: '+dataHora(S.ultSync)+'.':''}</p>
+    <button class="btn full" onclick="testarPlanilha()">🔗 Testar conexão</button>
+    <button class="btn ghost full" onclick="enviarTudo()">⬆️ Enviar todas as vendas guardadas</button>
+  </div>
   <div class="sec">Backup</div><div class="card">
     <p class="muted" style="margin-top:0">Último backup: <b>${S.ultBackup?dataHora(S.ultBackup):'nunca'}</b>${S.ultBackup && Date.now()-S.ultBackup>7*864e5?' ⚠️ faz mais de 1 semana':''}<br>Os dados ficam salvos no Chrome deste celular. Desligar o celular não apaga. O que apaga: limpar os dados do Chrome, trocar ou perder o celular. Por isso faça o backup.</p>
     <button class="btn full" onclick="exportar()">⬇️ Baixar backup</button>
@@ -857,6 +868,51 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 setInterval(()=>{ if(view==='mesas') render(); }, 60000);
 
 try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+
+/* ================== GOOGLE PLANILHAS ================== */
+let sincronizando = false;
+function pacote(v){
+  return {id:v.id, ts:v.ts, feira:v.feira, mesa:v.mesa, cliente:v.cliente||'', pag:v.pag, total:v.total, cli:v.cli||null,
+    itens:v.itens.map(it=>({nome:it.nome, base:it.base||it.nome, adic:it.adic||[], obs:it.obs||'', qtd:it.qtd, preco:it.preco, cat:it.cat||(it.preco<0?'Brinde':'')}))};
+}
+async function postPlanilha(corpo){
+  const r = await fetch(S.cfg.gsUrl, {method:'POST', body:JSON.stringify({senha:S.cfg.gsSenha, ...corpo})});
+  const j = await r.json();
+  if(!j.ok) throw new Error(j.erro||'erro na planilha');
+  return j;
+}
+async function sincronizar(){
+  if(!S.cfg.gsUrl || sincronizando || !navigator.onLine) return;
+  if(!S.fila.length && !S.filaApagar.length) return;
+  sincronizando = true;
+  try{
+    const ids = [...S.fila], apagar = [...S.filaApagar];
+    const vendas = S.vendas.filter(v=>ids.includes(v.id)).map(pacote);
+    await postPlanilha({vendas, apagar});
+    S.fila = S.fila.filter(x=>!ids.includes(x)); S.filaApagar = S.filaApagar.filter(x=>!apagar.includes(x));
+    S.ultSync = Date.now(); save();
+  }catch(e){ console.warn('sync', e); }
+  finally{ sincronizando = false; }
+}
+async function testarPlanilha(){
+  if(!S.cfg.gsUrl){ alert('Cole primeiro o endereço do script.'); return; }
+  try{
+    const j = await (await fetch(S.cfg.gsUrl)).json();
+    await postPlanilha({vendas:[]});
+    alert('✅ Conectado na planilha "'+j.planilha+'". Senha certa.');
+  }catch(e){ alert('Não conectou: '+e.message+'\n\nConfira o endereço (tem que terminar em /exec) e a senha.'); }
+}
+async function enviarTudo(){
+  if(!S.cfg.gsUrl){ alert('Cole primeiro o endereço do script.'); return; }
+  if(!confirm(`Enviar as ${S.vendas.length} vendas guardadas no celular? As que já estão na planilha não duplicam.`)) return;
+  try{
+    for(let i=0;i<S.vendas.length;i+=40){ await postPlanilha({vendas:S.vendas.slice(i,i+40).map(pacote)}); }
+    S.fila=[]; S.ultSync=Date.now(); save(); render(); toast('Vendas enviadas ✓');
+  }catch(e){ alert('Falhou: '+e.message); }
+}
+window.addEventListener('online', sincronizar);
+setInterval(sincronizar, 60000);
+setTimeout(sincronizar, 2000);
 render();
 </script>
 </body>
