@@ -354,19 +354,19 @@ function aplicaAdic(i){
 }
 
 /* ================== FECHAR CONTA ================== */
-let imprimeConta = true, usarBrinde = false;
+let imprimeConta = false, usarBrinde = false;
 const acharCli = n => { n=(n||'').trim().toLowerCase(); return n ? S.clientes.find(k=>k.nome.toLowerCase()===n) : null; };
 function modalFechar(){
   const c = S.abertas[mesaAtual], pend = pendentes(c);
   usarBrinde = false;
-  if(!S.cfg.temImpressora) imprimeConta = false;
+  imprimeConta = false; // sempre desmarcado: só imprime se o cliente pedir
   const sug = c.cliente || (mesaAtual[0]==='V' && acharCli(c.nome) ? c.nome : '');
   abreModal(`<h3>Fechar ${esc(nomeMesa(mesaAtual))}</h3>
     <div class="tot" id="ftot">${fmt(total(c))}</div>
     ${pend?`<div class="warn">⚠️ ${pend} item(ns) ainda não foi pro papel do pedido.</div>`:''}
     <div class="f"><span>⭐ Cliente do cartão fidelidade (opcional)</span><input id="fcli" list="lcli" value="${esc(sug)}" placeholder="Nome do cliente" oninput="fidInfo()" autocomplete="off"><datalist id="lcli">${S.clientes.map(k=>`<option value="${esc(k.nome)}">`).join('')}</datalist></div>
     <div id="finfo"></div>
-    <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>Imprimir a conta pro cliente</span></label>
+    <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>🧾 Cliente quer o papel da conta? (marque pra imprimir)</span></label>
     <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${p}</button>`).join('')}</div>
     <button class="btn ghost full" onclick="fechaModal()">Voltar</button>`);
   fidInfo();
@@ -836,7 +836,7 @@ async function ligar(){
   const svcs = await srv.getPrimaryServices();
   for(const s of svcs){
     let chs; try{ chs = await s.getCharacteristics(); }catch(e){ continue; }
-    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; if(!S.cfg.temImpressora){ S.cfg.temImpressora=true; imprimeConta=true; save(); } renderChip(); return; } }
+    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; if(!S.cfg.temImpressora){ S.cfg.temImpressora=true; save(); } renderChip(); return; } }
   }
   throw new Error('não achei o canal de impressão dessa impressora');
 }
