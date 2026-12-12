@@ -101,6 +101,7 @@ label.op input{margin-top:3px}
 .sheet .tot{font-size:34px;font-weight:800;margin:6px 0 12px}
 .pags{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .pags .btn{padding:16px;font-size:16px}
+.pags .btn:last-child:nth-child(odd){grid-column:1/-1}
 .warn{background:#fde7e7;color:#8b1f1f;border-radius:10px;padding:9px 10px;font-size:13px;margin-bottom:10px}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--gr);color:#fff;padding:10px 16px;border-radius:24px;font-weight:600;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
@@ -150,7 +151,7 @@ const PADRAO = [
 ];
 const ADIC = {'Pastéis':'Adicionais','Mistos':'Adicionais','Duplos':'Adicionais','Raspadinha':'Adicionais raspadinha'};
 const ehAdic = c => String(c).startsWith('Adicionais');
-const PAGS = ['Pix','Débito','Crédito','Alelo'];
+const PAGS = ['Pix','Débito','Crédito','Alelo','Dinheiro'];
 
 function novoEstado(){
   return {
