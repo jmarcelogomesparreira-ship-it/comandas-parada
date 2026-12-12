@@ -167,7 +167,7 @@ function load(){
   return novoEstado();
 }
 let S = load();
-(function migra(){
+function migra(){
   S.clientes ||= [];
   S.fila ||= []; S.filaApagar ||= [];
   S.cfg.gsUrl ??= ''; S.cfg.gsSenha ??= 'parada2026';
@@ -177,7 +177,8 @@ let S = load();
   S.cfg.fidMeta ??= 10; S.cfg.brindeNome ??= '1 pastel de R$ 14'; S.cfg.brindeValor ??= 14;
   const lc = S.cardapio.find(x=>x.nome==='+ Leite condensado' && x.cat==='Raspadinha'); if(lc) lc.cat='Adicionais raspadinha';
   Object.values(S.abertas).forEach(c=>c.itens.forEach(it=>{ if(!it.cat){ const x=S.cardapio.find(y=>y.id===it.id); if(x) it.cat=x.cat; } }));
-})();
+}
+migra();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('⚠️ Não consegui salvar'); } }
 
 /* ================== UTIL ================== */
@@ -407,8 +408,11 @@ function autoFeira(ref){
   }
   save();
 }
+let fechando = false;
 async function fechar(pag){
   const k=mesaAtual, c=S.abertas[k];
+  if(!c || !c.itens.length || fechando) return; // evita fechar 2x com toque duplo
+  fechando = true; setTimeout(()=>fechando=false, 1500);
   autoFeira(Math.min(c.aberto||Date.now(), Date.now()));
   const nomeCli = ($('#fcli')?.value||'').trim();
   const itens = c.itens.map(it=>({nome:it.nome, preco:it.preco, qtd:it.qtd, obs:it.obs||'', cat:it.cat||((S.cardapio.find(x=>x.id===it.id)||{}).cat||''), base:it.base||it.nome, adic:(it.adic||[]).map(a=>a.nome)}));
@@ -490,7 +494,11 @@ function reabrir(id){
   if(!confirm(`Reabrir ${v.mesa} (${fmt(v.total)})? A venda sai do total até fechar de novo.`)) return;
   let k = v.mesa.startsWith('Mesa ') ? 'M'+v.mesa.slice(5) : null;
   if(!k || (S.abertas[k] && S.abertas[k].itens.length)){ k='V'+(S.seq++); }
-  S.abertas[k] = {nome:v.mesa, itens:v.itens.map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
+  const cli = v.cliente ? acharCli(v.cliente) : null;
+  const brinde = v.itens.find(it=>it.preco<0);
+  if(cli){ cli.gasto = Math.max(0, cli.gasto - v.total);
+    if(brinde){ cli.carimbos += S.cfg.fidMeta; cli.resgates = Math.max(0,(cli.resgates||0)-1); } }
+  S.abertas[k] = {nome:v.mesa, cliente:v.cliente||'', itens:v.itens.filter(it=>it.preco>=0).map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
   S.vendas.splice(i,1); S.fila = S.fila.filter(x=>x!==id); S.filaApagar.push(id); save(); sincronizar(); abrir(k);
 }
 function reimpConta(id){ const v=S.vendas.find(v=>v.id===id); if(v) imprimir(tConta(v)); }
@@ -725,12 +733,18 @@ function vAjustes(){
     <button class="btn full" onclick="exportar()">⬇️ Baixar backup</button>
     <label class="btn ghost full" style="display:block;text-align:center">⬆️ Restaurar backup<input type="file" accept=".json" hidden onchange="importar(this)"></label>
     <button class="btn ghost full" onclick="if(confirm('Voltar o cardápio pro padrão?')){S.cardapio=novoEstado().cardapio;save();render()}">Restaurar cardápio padrão</button>
-    <button class="btn bad full" onclick="if(confirm('Apagar TUDO (mesas, vendas, histórico)?')){S=novoEstado();save();render()}">Apagar tudo</button>
+    <button class="btn bad full" onclick="apagarTudo()">Apagar tudo</button>
   </div>
   <div class="help">Dica: no Chrome, toque nos ⋮ → <b>Adicionar à tela inicial</b>. Aí abre igual app. Os dados ficam salvos no celular.</div>`;
   return h;
 }
 function togCoz(el){ const c=el.dataset.c; S.cfg.cozinha = el.checked ? [...new Set([...S.cfg.cozinha,c])] : S.cfg.cozinha.filter(x=>x!==c); save(); }
+function apagarTudo(){
+  if(!confirm('Apagar TUDO do celular (mesas, vendas, clientes, histórico)?\nA planilha do Google NÃO é apagada.')) return;
+  if(S.fila.length && !confirm(`Atenção: ${S.fila.length} venda(s) ainda não foram pra planilha e vão se perder. Apagar mesmo assim?`)) return;
+  const keep = {gsUrl:S.cfg.gsUrl, gsSenha:S.cfg.gsSenha, temImpressora:S.cfg.temImpressora, modo:S.cfg.modo, letra:S.cfg.letra};
+  S = novoEstado(); Object.assign(S.cfg, keep); migra(); save(); render(); toast('Tudo apagado');
+}
 function editItem(i,f,v){ S.cardapio[i][f] = f==='preco' ? (parseFloat(String(v).replace(',','.'))||0) : v.trim(); save(); }
 function delItem(i){ if(confirm(`Tirar "${S.cardapio[i].nome}" do cardápio?`)){ S.cardapio.splice(i,1); save(); render(); } }
 function addItem(ct){
@@ -750,7 +764,7 @@ function exportar(){
 }
 function importar(inp){
   const f=inp.files[0]; if(!f) return;
-  f.text().then(t=>{ const s=JSON.parse(t); if(!s.cardapio) throw 0; S=s; save(); render(); toast('Backup restaurado ✓'); })
+  f.text().then(t=>{ const s=JSON.parse(t); if(!s.cardapio) throw 0; S=s; migra(); save(); render(); toast('Backup restaurado ✓'); })
    .catch(()=>alert('Arquivo de backup inválido.'));
 }
 
