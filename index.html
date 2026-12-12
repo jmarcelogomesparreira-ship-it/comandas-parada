@@ -828,17 +828,28 @@ function tTeste(){
 
 /* ================== BLUETOOTH ================== */
 const SERVICOS = [
+  '0000180f-0000-1000-8000-00805f9b34fb',
   '000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2',
   '49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb',
   '0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb',
   '0000ae30-0000-1000-8000-00805f9b34fb','0000af30-0000-1000-8000-00805f9b34fb'
 ];
 const bt = {dev:null, ch:null};
+/* Bateria (só funciona se a impressora informar pelo serviço padrão de bateria) */
+async function lerBateria(srv){
+  try{
+    const sv = await srv.getPrimaryService('battery_service');
+    const ch = await sv.getCharacteristic('battery_level');
+    const v = await ch.readValue(); bt.bat = v.getUint8(0); renderChip();
+    try{ await ch.startNotifications(); ch.addEventListener('characteristicvaluechanged', e=>{ bt.bat=e.target.value.getUint8(0); renderChip(); }); }catch(e){}
+    clearInterval(bt.batT); bt.batT = setInterval(async()=>{ try{ if(bt.dev?.gatt?.connected){ const x=await ch.readValue(); bt.bat=x.getUint8(0); renderChip(); } }catch(e){} }, 120000);
+  }catch(e){ bt.bat = null; }
+}
 function renderChip(){
   const c=$('#chip');
   if(S.cfg.modo==='rawbt'){ c.textContent='🖨 RawBT'; c.className='chip on'; return; }
   const on = bt.ch && bt.dev?.gatt?.connected;
-  c.textContent = on ? '🖨 Conectada' : '🖨 Conectar'; c.className = 'chip'+(on?' on':'');
+  c.textContent = on ? ('🖨 Conectada' + (bt.bat!=null ? ' · '+(bt.bat<=20?'🪫':'🔋')+bt.bat+'%' : '')) : '🖨 Conectar'; c.className = 'chip'+(on?' on':'');
 }
 function chipClick(){ if(S.cfg.modo==='rawbt'){ go('ajustes'); return; } conectar(); }
 async function conectar(){
@@ -858,7 +869,7 @@ async function ligar(){
   const svcs = await srv.getPrimaryServices();
   for(const s of svcs){
     let chs; try{ chs = await s.getCharacteristics(); }catch(e){ continue; }
-    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; if(!S.cfg.temImpressora){ S.cfg.temImpressora=true; save(); } renderChip(); return; } }
+    for(const c of chs){ if(c.properties.writeWithoutResponse || c.properties.write){ bt.ch=c; if(!S.cfg.temImpressora){ S.cfg.temImpressora=true; save(); } renderChip(); lerBateria(srv); return; } }
   }
   throw new Error('não achei o canal de impressão dessa impressora');
 }
