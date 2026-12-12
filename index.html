@@ -357,31 +357,54 @@ function aplicaAdic(i){
 
 /* ================== FECHAR CONTA ================== */
 let imprimeConta = false, usarBrinde = false;
+const soDig = s => String(s||'').replace(/\D/g,'');
+const fmtTel = t => { t=soDig(t); if(t.length===11) return `(${t.slice(0,2)}) ${t.slice(2,7)}-${t.slice(7)}`; if(t.length===10) return `(${t.slice(0,2)}) ${t.slice(2,6)}-${t.slice(6)}`; if(t.length===9) return `${t.slice(0,5)}-${t.slice(5)}`; return t; };
+const mesmoTel = (a,b) => { a=soDig(a); b=soDig(b); if(a.length<8||b.length<8) return false; return a.slice(-8)===b.slice(-8); }; // compara os 8 últimos dígitos (com ou sem DDD/9)
+const acharTel = t => soDig(t).length>=8 ? S.clientes.find(k=>k.tel && mesmoTel(k.tel,t)) : null;
+function nomeUnico(n, tel){ if(!acharCli(n)) return n; const f=soDig(tel).slice(-4); let x = f ? `${n} · ${f}` : n+' 2', i=2; while(acharCli(x)) x = `${n} ${++i}`; return x; }
+let cliSel = null;
+function buscaClientes(q){
+  q=(q||'').trim(); const ql=q.toLowerCase(), qd=soDig(q);
+  if(!q) return [];
+  return S.clientes.filter(k=> (ql.length>=2 && k.nome.toLowerCase().includes(ql)) || (qd.length>=3 && soDig(k.tel).includes(qd)))
+    .sort((a,b)=>(b.ultima||0)-(a.ultima||0)).slice(0,6);
+}
 const acharCli = n => { n=(n||'').trim().toLowerCase(); return n ? S.clientes.find(k=>k.nome.toLowerCase()===n) : null; };
 function modalFechar(){
   const c = S.abertas[mesaAtual], pend = pendentes(c);
   usarBrinde = false;
   imprimeConta = false; // sempre desmarcado: só imprime se o cliente pedir
-  const sug = c.cliente || (mesaAtual[0]==='V' && acharCli(c.nome) ? c.nome : '');
+  const pre = (c.clienteId && cliPorId(c.clienteId)) || (c.cliente && acharCli(c.cliente)) || (mesaAtual[0]==='V' && acharCli(c.nome)) || null;
+  cliSel = pre ? pre.id : null;
   abreModal(`<h3>Fechar ${esc(nomeMesa(mesaAtual))}</h3>
     <div class="tot" id="ftot">${fmt(total(c))}</div>
     ${pend?`<div class="warn">⚠️ ${pend} item(ns) ainda não foi pro papel do pedido.</div>`:''}
-    <div class="f"><span>⭐ Cliente do cartão fidelidade (opcional)</span><input id="fcli" list="lcli" value="${esc(sug)}" placeholder="Nome do cliente" oninput="fidInfo()" autocomplete="off"><datalist id="lcli">${S.clientes.map(k=>`<option value="${esc(k.nome)}">`).join('')}</datalist></div>
+    <div class="f"><span>⭐ Cliente do cartão fidelidade (opcional)</span><input id="fcli" value="${esc(pre?pre.nome:'')}" placeholder="Nome ou celular do cliente" oninput="cliSel=null;fidInfo()" autocomplete="off"></div>
+    <div id="fsug" class="chips" style="margin:4px 0"></div>
+    <div id="fnovo" style="display:none"><div class="f"><span>📱 WhatsApp do cliente novo (opcional, mas evita confundir nomes iguais)</span><input id="ftel" inputmode="tel" placeholder="(34) 99999-9999" autocomplete="off"></div></div>
     <div id="finfo"></div>
     <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>🧾 Cliente quer o papel da conta? (marque pra imprimir)</span></label>
     <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${p}</button>`).join('')}</div>
     <button class="btn ghost full" onclick="fechaModal()">Voltar</button>`);
   fidInfo();
 }
+function escolheCli(id){ const k=cliPorId(id); if(!k) return; cliSel=id; $('#fcli').value=k.nome; fidInfo(); }
 function fidInfo(){
   const el=$('#fcli'); if(!el) return;
-  const n=el.value.trim(), k=acharCli(n), meta=S.cfg.fidMeta, c=S.abertas[mesaAtual];
+  const n=el.value.trim(), meta=S.cfg.fidMeta, c=S.abertas[mesaAtual];
+  let k = cliSel ? cliPorId(cliSel) : null;
+  const sug = k ? [] : buscaClientes(n);
+  $('#fsug').innerHTML = sug.map(x=>`<button type="button" onclick="escolheCli(${x.id})">${esc(x.nome)}${x.tel?` <small>${fmtTel(x.tel)}</small>`:''}</button>`).join('');
+  const soNum = n && !/[a-zà-ú]/i.test(n);
+  $('#fnovo').style.display = (n && !k && !soNum) ? '' : 'none';
   let h='';
   if(!n) usarBrinde=false;
-  else if(!k){ usarBrinde=false; h=`<p class="muted">Cliente novo: vai ganhar o 1º carimbo.</p>`; }
+  else if(!k){ usarBrinde=false;
+    h = soNum ? `<p class="muted">${sug.length?'Toque no cliente acima.':'Nenhum cliente com esse número. Digite o nome pra cadastrar.'}</p>`
+              : `<p class="muted">${sug.length?'É um desses aí em cima? Toque pra escolher. Se não for, é ':''}${sug.length?'cliente':'Cliente'} novo: vai ganhar o 1º carimbo.</p>`; }
   else {
     const ja = k.ultFeira===S.feiraInicio;
-    h = `<p class="muted"><b>${esc(k.nome)}</b>: ${k.carimbos}/${meta} carimbos · ${k.visitas} visita(s)${ja?' · já ganhou o carimbo desta feira':''}</p>`;
+    h = `<p class="muted"><b>${esc(k.nome)}</b>${k.tel?' · '+fmtTel(k.tel):''}: ${k.carimbos}/${meta} carimbos · ${k.visitas} visita(s)${ja?' · já ganhou o carimbo desta feira':''}</p>`;
     if(k.carimbos>=meta) h += `<label class="op"><input type="checkbox" ${usarBrinde?'checked':''} onchange="usarBrinde=this.checked;fidInfo()"> <span><b>🎁 Usar o brinde agora</b><br><small class="muted">${esc(S.cfg.brindeNome)} · desconta ${fmt(S.cfg.brindeValor)}</small></span></label>`;
     else usarBrinde=false;
   }
@@ -417,9 +440,16 @@ async function fechar(pag){
   const nomeCli = ($('#fcli')?.value||'').trim();
   const itens = c.itens.map(it=>({nome:it.nome, preco:it.preco, qtd:it.qtd, obs:it.obs||'', cat:it.cat||((S.cardapio.find(x=>x.id===it.id)||{}).cat||''), base:it.base||it.nome, adic:(it.adic||[]).map(a=>a.nome)}));
   let tot = total(c), cli = null, ganhou = false;
-  if(nomeCli){
-    cli = acharCli(nomeCli);
-    if(!cli){ cli = {id:Date.now(), nome:nomeCli, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}; S.clientes.push(cli); }
+  const telCli = soDig($('#ftel')?.value);
+  if(cliSel) cli = cliPorId(cliSel);
+  else if(nomeCli && /[a-zà-ú]/i.test(nomeCli)){
+    cli = acharTel(telCli);
+    if(!cli){ const ex = acharCli(nomeCli);
+      if(ex && (!telCli || !ex.tel)){ cli = ex; if(telCli) ex.tel = telCli; } // mesmo nome: usa o existente (e guarda o celular se ele não tinha)
+    }
+    if(!cli){ cli = {id:Date.now(), nome:nomeUnico(nomeCli, telCli), tel:telCli, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}; S.clientes.push(cli); }
+  }
+  if(cli){
     if(usarBrinde && cli.carimbos>=S.cfg.fidMeta){
       const d = Math.min(S.cfg.brindeValor, tot);
       itens.push({nome:'Brinde fidelidade', preco:-d, qtd:1, obs:''}); tot -= d;
@@ -428,8 +458,8 @@ async function fechar(pag){
     if(cli.ultFeira!==S.feiraInicio){ cli.carimbos++; cli.visitas++; cli.ultFeira=S.feiraInicio; ganhou = true; }
     cli.gasto += tot; cli.ultima = Date.now();
   }
-  const v = {id:Date.now(), feira:S.feiraInicio, mesa:nomeMesa(k), itens, total:tot, pag, ts:Date.now(), aberto:c.aberto, cliente:cli?cli.nome:'', fid:cli?cli.carimbos:null};
-  if(cli) v.cli = {nome:cli.nome, carimbos:cli.carimbos, visitas:cli.visitas, gasto:cli.gasto, ultima:cli.ultima, resgates:cli.resgates||0};
+  const v = {id:Date.now(), feira:S.feiraInicio, mesa:nomeMesa(k), itens, total:tot, pag, ts:Date.now(), aberto:c.aberto, cliente:cli?cli.nome:'', cliId:cli?cli.id:null, fid:cli?cli.carimbos:null};
+  if(cli) v.cli = {nome:cli.nome, tel:cli.tel||'', carimbos:cli.carimbos, visitas:cli.visitas, gasto:cli.gasto, ultima:cli.ultima, resgates:cli.resgates||0};
   S.vendas.push(v); S.fila.push(v.id); delete S.abertas[k]; save(); fechaModal(); sincronizar();
   if(imprimeConta) await imprimir(tConta(v), false);
   toast(`${v.mesa} fechada · ${fmt(v.total)} no ${pag}`);
@@ -494,11 +524,11 @@ function reabrir(id){
   if(!confirm(`Reabrir ${v.mesa} (${fmt(v.total)})? A venda sai do total até fechar de novo.`)) return;
   let k = v.mesa.startsWith('Mesa ') ? 'M'+v.mesa.slice(5) : null;
   if(!k || (S.abertas[k] && S.abertas[k].itens.length)){ k='V'+(S.seq++); }
-  const cli = v.cliente ? acharCli(v.cliente) : null;
+  const cli = (v.cliId && cliPorId(v.cliId)) || (v.cliente ? acharCli(v.cliente) : null);
   const brinde = v.itens.find(it=>it.preco<0);
   if(cli){ cli.gasto = Math.max(0, cli.gasto - v.total);
     if(brinde){ cli.carimbos += S.cfg.fidMeta; cli.resgates = Math.max(0,(cli.resgates||0)-1); } }
-  S.abertas[k] = {nome:v.mesa, cliente:v.cliente||'', itens:v.itens.filter(it=>it.preco>=0).map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
+  S.abertas[k] = {nome:v.mesa, cliente:v.cliente||'', clienteId:cli?cli.id:null, itens:v.itens.filter(it=>it.preco>=0).map((it,j)=>({...it, id:'r'+j, imp:it.qtd, obs:it.obs||''})), aberto:v.aberto||v.ts};
   S.vendas.splice(i,1); S.fila = S.fila.filter(x=>x!==id); S.filaApagar.push(id); save(); sincronizar(); abrir(k);
 }
 function reimpConta(id){ const v=S.vendas.find(v=>v.id===id); if(v) imprimir(tConta(v)); }
@@ -654,33 +684,39 @@ function vClientes(){
   const meta=S.cfg.fidMeta, prontos=S.clientes.filter(k=>k.carimbos>=meta).length;
   return `<div class="kpis"><div class="kpi"><small>Clientes</small><b>${S.clientes.length}</b></div><div class="kpi"><small>Brindes liberados</small><b>${prontos}</b></div></div>
   <div class="card"><b>⭐ Cartão fidelidade:</b> ${meta} carimbos = ${esc(S.cfg.brindeNome)} grátis.<br><small class="muted">Ganha 1 carimbo por feira, quando você põe o nome do cliente ao fechar a conta.</small></div>
-  <div style="display:flex;gap:8px;margin-bottom:10px"><input style="flex:1" placeholder="🔎 Buscar cliente" value="${esc(buscaCli)}" oninput="buscaCli=this.value;listaCli()"><button class="btn y" onclick="novoCli()">+ Novo</button></div>
+  <div style="display:flex;gap:8px;margin-bottom:10px"><input style="flex:1" placeholder="🔎 Buscar por nome ou celular" value="${esc(buscaCli)}" oninput="buscaCli=this.value;listaCli()"><button class="btn y" onclick="novoCli()">+ Novo</button></div>
   <div id="lcl">${htmlCli()}</div>`;
 }
 function listaCli(){ const el=$('#lcl'); if(el) el.innerHTML=htmlCli(); }
 function htmlCli(){
   const meta=S.cfg.fidMeta, b=buscaCli.trim().toLowerCase();
-  const lista = S.clientes.filter(k=>k.nome.toLowerCase().includes(b)).sort((a,c)=>(c.carimbos>=meta)-(a.carimbos>=meta) || c.ultima-a.ultima);
+  const bd = soDig(b);
+  const lista = S.clientes.filter(k=>k.nome.toLowerCase().includes(b) || (bd.length>=3 && soDig(k.tel).includes(bd))).sort((a,c)=>(c.carimbos>=meta)-(a.carimbos>=meta) || c.ultima-a.ultima);
   if(!lista.length) return `<p class="muted">${S.clientes.length?'Ninguém com esse nome.':'Nenhum cliente ainda. Na hora de fechar a conta, digite o nome do cliente no campo ⭐.'}</p>`;
   return lista.map(k=>{
     const n=Math.max(meta,k.carimbos); let dots='';
     for(let i=0;i<n;i++) dots+=`<i class="${i<k.carimbos?'on':''}"></i>`;
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(k.nome)}</b>${k.carimbos>=meta?'<span class="badge">🎁 brinde liberado</span>':''}</div>
       <div class="dots">${dots}</div>
+      ${k.tel?`<div style="margin:2px 0 4px"><a href="https://wa.me/55${soDig(k.tel).replace(/^55/,'')}" target="_blank" style="color:#128C7E;font-weight:700;text-decoration:none">💬 ${fmtTel(k.tel)}</a></div>`:''}
       <small class="muted">${k.carimbos}/${meta} carimbos · ${k.visitas} visita(s) · gastou ${fmt(k.gasto)} · última: ${k.ultima?dataHora(k.ultima):'—'}${k.resgates?` · ${k.resgates} brinde(s) usado(s)`:''}</small>
       <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
         <button class="btn sm ghost" onclick="carimbo(${k.id},1)">+1 carimbo</button><button class="btn sm ghost" onclick="carimbo(${k.id},-1)">−1</button>
         ${k.carimbos>=meta?`<button class="btn sm ok" onclick="resgatar(${k.id})">🎁 Resgatar</button>`:''}
-        <button class="btn sm ghost" onclick="renomeiaCli(${k.id})">✏️</button><button class="btn sm ghost" onclick="delCli(${k.id})">🗑</button>
+        <button class="btn sm ghost" onclick="renomeiaCli(${k.id})">✏️</button><button class="btn sm ghost" onclick="telCli(${k.id})">📱</button><button class="btn sm ghost" onclick="delCli(${k.id})">🗑</button>
       </div></div>`;
   }).join('');
 }
 const cliPorId = id => S.clientes.find(k=>k.id===id);
 function novoCli(){
-  const n=(prompt('Nome do cliente (dica: nome + apelido, ex.: "Jovair da moto")')||'').trim(); if(!n) return;
-  if(acharCli(n)){ alert('Já existe um cliente com esse nome.'); return; }
-  S.clientes.push({id:Date.now(), nome:n, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}); save(); render();
+  const n=(prompt('Nome do cliente:')||'').trim(); if(!n) return;
+  const t=soDig(prompt('WhatsApp do cliente (opcional):')||'');
+  const ja = acharTel(t); if(ja){ alert('Esse celular já é do cliente '+ja.nome+'.'); return; }
+  S.clientes.push({id:Date.now(), nome:nomeUnico(n,t), tel:t, carimbos:0, visitas:0, gasto:0, ultima:0, ultFeira:null, resgates:0}); save(); render();
 }
+function telCli(id){ const k=cliPorId(id); const v=prompt('WhatsApp de '+k.nome+':', k.tel?fmtTel(k.tel):''); if(v===null) return;
+  const t=soDig(v); const ja=acharTel(t); if(ja && ja.id!==id){ alert('Esse celular já é do cliente '+ja.nome+'.'); return; }
+  k.tel=t; save(); listaCli(); toast(t?'Celular salvo ✓':'Celular apagado'); }
 function carimbo(id,d){ const k=cliPorId(id); k.carimbos=Math.max(0,k.carimbos+d); save(); listaCli(); }
 function resgatar(id){ const k=cliPorId(id); if(!confirm(`Entregar o brinde (${S.cfg.brindeNome}) pra ${k.nome}?\nVai descontar ${S.cfg.fidMeta} carimbos.`)) return;
   k.carimbos-=S.cfg.fidMeta; k.resgates=(k.resgates||0)+1; save(); render(); toast('Brinde entregue 🎁'); }
