@@ -248,7 +248,7 @@ function vMesa(){
   if(!c.itens.length) h += `<p class="muted">Toque nos itens abaixo pra lançar. Depois toque em "＋ adicional / obs" no pastel pra pôr gueroba, "sem orégano" etc.</p>`;
   c.itens.forEach((it,i)=>{
     const coz = vaiCozinha(it), nv = coz ? it.qtd-it.imp : 0;
-    h += `<div class="linha"><div class="ln" onclick="${coz?'modalAdic':'obs'}(${i})"><b>${it.qtd}x ${esc(it.nome)}</b>${it.obs?`<small>› ${esc(it.obs)}</small>`:''}${nv>0?`<span class="tag">${nv} p/ imprimir</span> `:''}${coz?`<button class="adbtn" onclick="event.stopPropagation();modalAdic(${i})">＋ ${ADIC[it.cat]?'adicional / ':''}obs</button>`:''}</div><div class="pr">${fmt(it.qtd*it.preco)}</div><div class="qb"><button onclick="mais(${i},-1)">−</button><button onclick="mais(${i},1)">+</button></div></div>`;
+    h += `<div class="linha"><div class="ln" onclick="${coz?'modalAdic':'obs'}(${i})"><b>${it.qtd}x ${esc(it.nome)}</b>${/viagem/i.test(it.obs||'')?`<span class="tag" style="background:#1d4ed8;color:#fff">🛍 viagem</span> `:''}${it.obs?`<small>› ${esc(it.obs)}</small>`:''}${nv>0?`<span class="tag">${nv} p/ imprimir</span> `:''}${coz?`<button class="adbtn" onclick="event.stopPropagation();modalAdic(${i})">＋ ${ADIC[it.cat]?'adicional / ':''}obs</button>`:''}</div><div class="pr">${fmt(it.qtd*it.preco)}</div><div class="qb"><button onclick="mais(${i},-1)">−</button><button onclick="mais(${i},1)">+</button></div></div>`;
   });
   h += `</div>`;
   const cats = [...new Set(S.cardapio.map(x=>x.cat))].filter(ct=>!ehAdic(ct));
@@ -840,10 +840,12 @@ function tPedido(k, linhas, reimp){
   const grande = (S.cfg.letra||'grande')==='grande';
   linhas.forEach(l=>{
     if(grande){ t.bold(1).size(0x11); quebra(l.q+'x '+l.nome, Math.floor(W()/2)).forEach(x=>t.ln(x)); t.size(0);
-      if(l.obs){ t.size(1); quebra('> '+l.obs, W()).forEach(x=>t.ln(x)); t.size(0); } t.bold(0).ln(); }
-    else { t.bold(1).size(1).lr(l.q+'x '+l.nome, fmt(l.q*l.preco)).size(0).bold(0); if(l.obs) t.ln('   > '+l.obs); }
+      if(/viagem/i.test(l.obs||'')){ t.size(0x11).raw(0x1D,0x42,1).ln(' PRA VIAGEM ').raw(0x1D,0x42,0).size(0); }
+      const ob = (l.obs||'').split(',').map(x=>x.trim()).filter(x=>x && !/^pra viagem$/i.test(x)).join(', ');
+      if(ob){ t.size(1); quebra('> '+ob, W()).forEach(x=>t.ln(x)); t.size(0); } t.bold(0).ln(); }
+    else { t.bold(1).size(1).lr(l.q+'x '+l.nome, fmt(l.q*l.preco)).size(0).bold(0); if(/viagem/i.test(l.obs||'')) t.bold(1).raw(0x1D,0x42,1).ln(' PRA VIAGEM ').raw(0x1D,0x42,0).bold(0); if(l.obs) t.ln('   > '+l.obs); }
   });
-  t.sep('=').lr('Total da mesa ate agora:', fmt(total(c)));
+  t.sep('=').lr('Total ate agora:', fmt(total(c)));
   return t.fim().bytes();
 }
 function tConta(v){
