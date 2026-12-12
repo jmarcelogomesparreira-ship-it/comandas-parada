@@ -387,8 +387,29 @@ function fidInfo(){
   $('#finfo').innerHTML = h;
   $('#ftot').textContent = fmt(Math.max(0, total(c)-(usarBrinde?S.cfg.brindeValor:0)));
 }
+/* Feira nova automática: se passou mais de 12h sem venda, começa outra feira sozinho */
+const GAP_FEIRA = 12*3600e3;
+function trocaInicio(velho, novo){
+  S.vendas.forEach(v=>{ if(v.feira===velho) v.feira=novo; });
+  S.clientes.forEach(k=>{ if(k.ultFeira===velho) k.ultFeira=novo; });
+  S.feiraInicio = novo;
+}
+function autoFeira(ref){
+  ref = ref || Date.now();
+  const vs = vendasFeira().sort((a,b)=>a.ts-b.ts);
+  // conserta feira "velha": primeira venda muito depois do início (ninguém encerrou a feira)
+  if(vs.length && vs[0].ts - S.feiraInicio > GAP_FEIRA) trocaInicio(S.feiraInicio, Math.min(vs[0].aberto||vs[0].ts, vs[0].ts));
+  const last = vs.length ? vs[vs.length-1].ts : S.feiraInicio;
+  if(ref - last > GAP_FEIRA){
+    const r = resumoDe(vs);
+    if(r.n){ S.historico.push({inicio:S.feiraInicio, fim:last, total:r.total, n:r.n, pag:r.pag, top:r.top.slice(0,10)}); if(S.historico.length>60) S.historico.shift(); }
+    S.feiraInicio = ref;
+  }
+  save();
+}
 async function fechar(pag){
   const k=mesaAtual, c=S.abertas[k];
+  autoFeira(Math.min(c.aberto||Date.now(), Date.now()));
   const nomeCli = ($('#fcli')?.value||'').trim();
   const itens = c.itens.map(it=>({nome:it.nome, preco:it.preco, qtd:it.qtd, obs:it.obs||'', cat:it.cat||((S.cardapio.find(x=>x.id===it.id)||{}).cat||''), base:it.base||it.nome, adic:(it.adic||[]).map(a=>a.nome)}));
   let tot = total(c), cli = null, ganhou = false;
@@ -922,6 +943,7 @@ async function enviarTudo(){
 window.addEventListener('online', sincronizar);
 setInterval(sincronizar, 60000);
 setTimeout(sincronizar, 2000);
+try{ autoFeira(); }catch(e){}
 render();
 </script>
 </body>
