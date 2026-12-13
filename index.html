@@ -160,6 +160,7 @@ const PADRAO = [
   ...P('Pastéis',20,['ESPECIAL']),
   ...P('Mistos',14,['Frango c/ queijo','Calabresa c/ queijo','Calabresa c/ frango']),
   ...P('Mistos',16,['Carne c/ queijo','Carne c/ calabresa']),
+  ...P('Mistos',18,['Costela c/ queijo']),
   ...P('Duplos',18,['Duplo frango','Duplo calabresa','Duplo queijo']),
   ...P('Duplos',22,['Duplo carne']),
   ...P('Adicionais',2,['+ Catupiry','+ Palmito']),
@@ -211,6 +212,9 @@ function migra(){
   S.vendas.forEach(v=>{ if(v.feira==null) v.feira=S.feiraInicio; });
   S.cfg.fidMeta ??= 10; S.cfg.brindeNome ??= '1 pastel de R$ 14'; S.cfg.brindeValor ??= 14;
   const lc = S.cardapio.find(x=>x.nome==='+ Leite condensado' && x.cat==='Raspadinha'); if(lc) lc.cat='Adicionais raspadinha';
+  if(!S.cfg.add_costqj){ S.cfg.add_costqj = 1;
+    if(!S.cardapio.some(x=>x.nome==='Costela c/ queijo')){ let pos=-1; S.cardapio.forEach((x,i)=>{ if(x.cat==='Mistos') pos=i; });
+      const novo={id:'i'+Date.now(), cat:'Mistos', nome:'Costela c/ queijo', preco:18}; if(pos<0) S.cardapio.push(novo); else S.cardapio.splice(pos+1,0,novo); } save(); }
   Object.values(S.abertas).forEach(c=>c.itens.forEach(it=>{ if(!it.cat){ const x=S.cardapio.find(y=>y.id===it.id); if(x) it.cat=x.cat; } }));
 }
 migra();
@@ -590,7 +594,7 @@ const RECEITA = {
   'Frango':{frango:1}, 'Calabresa':{calabresa:1}, 'Queijo':{mussarela:1}, 'Pizza (presunto e queijo)':{presunto:.5, mussarela:.5},
   'Carne':{carne:1}, 'Costela':{costela:1}, 'ESPECIAL':{carne:.5, frango:.5, calabresa:.5, presunto:.5, mussarela:.5, catupiry:1},
   'Frango c/ queijo':{frango:.5, mussarela:.5}, 'Calabresa c/ queijo':{calabresa:.5, mussarela:.5}, 'Calabresa c/ frango':{calabresa:.5, frango:.5},
-  'Carne c/ queijo':{carne:.5, mussarela:.5}, 'Carne c/ calabresa':{carne:.5, calabresa:.5},
+  'Carne c/ queijo':{carne:.5, mussarela:.5}, 'Carne c/ calabresa':{carne:.5, calabresa:.5}, 'Costela c/ queijo':{costela:.5, mussarela:.5},
   'Duplo frango':{frango:2}, 'Duplo calabresa':{calabresa:2}, 'Duplo queijo':{mussarela:2}, 'Duplo carne':{carne:2},
   '+ Catupiry':{catupiry:1}, '+ Palmito':{palmito:1}, '+ Queijo':{mussarela:.5}, '+ Gueroba':{gueroba:1}
 };
