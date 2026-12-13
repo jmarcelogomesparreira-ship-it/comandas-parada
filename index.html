@@ -226,6 +226,7 @@ const fmt = v => 'R$ ' + (Math.round(v*100)/100).toFixed(2).replace('.',',');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const total = c => (c?.itens||[]).reduce((a,it)=>a+it.qtd*it.preco, 0);
+const fq = q => Number.isInteger(q) ? q : String(Math.round(q*100)/100).replace('.',',');
 const vaiCozinha = it => S.cfg.cozinha.includes(it.cat || (S.cardapio.find(x=>x.id===it.id)||{}).cat);
 const pendentes = c => (c?.itens||[]).reduce((a,it)=>a+(vaiCozinha(it)?Math.max(0,it.qtd-it.imp):0), 0);
 const vendasFeira = () => S.vendas.filter(v=>v.feira===S.feiraInicio);
@@ -423,6 +424,7 @@ function modalFechar(){
     <div id="finfo"></div>
     <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>🧾 Cliente quer o papel da conta? (marque pra imprimir)</span></label>
     <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${({Pix:'💠',Débito:'💳',Crédito:'💳',Alelo:'🎫',Dinheiro:'💵'})[p]||''} ${p}</button>`).join('')}</div>
+    <button class="btn full" style="margin-top:10px;background:#5b4bb7" onclick="modalDividir()">➗ Dividir a conta</button>
     <button class="btn ghost full" onclick="fechaModal()">Voltar</button>`);
   fidInfo();
 }
@@ -505,6 +507,100 @@ async function fechar(pag){
   go('mesas');
 }
 
+/* ================== DIVIDIR CONTA ================== */
+const PAG_EMO = {Pix:'💠',Débito:'💳',Crédito:'💳',Alelo:'🎫',Dinheiro:'💵'};
+const itemVenda = (it, q) => ({nome:it.nome, preco:it.preco, qtd:q, obs:it.obs||'', cat:it.cat||((S.cardapio.find(x=>x.id===it.id)||{}).cat||''), base:it.base||it.nome, adic:(it.adic||[]).map(a=>a.nome)});
+function gravaVenda(k, c, itens, pag, extra){
+  const tot = itens.reduce((a,it)=>a+it.qtd*it.preco,0);
+  const v = Object.assign({id:Date.now()+Math.floor(Math.random()*1000), feira:S.feiraInicio, mesa:nomeMesa(k), itens, total:Math.round(tot*100)/100, pag, ts:Date.now(), aberto:c.aberto, cliente:'', cliId:null, fid:null}, extra||{});
+  S.vendas.push(v); S.fila.push(v.id); return v;
+}
+function modalDividir(){
+  const c = S.abertas[mesaAtual]; if(!c) return;
+  abreModal(`<h3>➗ Dividir ${esc(nomeMesa(mesaAtual))}</h3>
+    <div class="tot">${fmt(total(c))}</div>
+    <button class="btn y full" style="padding:18px;font-size:18px" onclick="modalPorItem()">🍽 Cada um paga o que consumiu</button>
+    <p class="muted" style="margin:4px 2px 12px">Escolhe os itens de cada pessoa e ela paga do jeito dela.</p>
+    <button class="btn full" style="padding:18px;font-size:18px" onclick="modalIgual(2)">👥 Dividir em partes iguais</button>
+    <p class="muted" style="margin:4px 2px 12px">Ex.: metade no Pix, metade no cartão.</p>
+    <button class="btn ghost full" onclick="modalFechar()">Voltar</button>`);
+}
+/* --- cada um paga o seu --- */
+let selDiv = {};
+function modalPorItem(){
+  const c = S.abertas[mesaAtual]; if(!c||!c.itens.length){ fechaModal(); go('mesas'); return; }
+  selDiv = {};
+  desenhaPorItem();
+}
+function desenhaPorItem(){
+  const c = S.abertas[mesaAtual];
+  const sub = c.itens.reduce((a,it,i)=>a+(selDiv[i]||0)*it.preco,0);
+  abreModal(`<h3>🍽 O que esta pessoa vai pagar?</h3>
+    <p class="muted">Toque no + dos itens dela. Falta na mesa: <b>${fmt(total(c))}</b></p>
+    <div style="max-height:42vh;overflow:auto">${c.itens.map((it,i)=>`<div class="linha"><div class="ln"><b>${emo(it.base||it.nome,it.cat)} ${esc(it.nome)}</b><small>${it.qtd} na mesa · ${fmt(it.preco)} cada</small></div>
+      <div class="qb"><button onclick="selItem(${i},-1)">−</button><b style="min-width:30px;text-align:center;font-size:20px;align-self:center">${selDiv[i]||0}</b><button onclick="selItem(${i},1)">+</button></div></div>`).join('')}</div>
+    <button class="btn ghost full" onclick="selTudo()">Selecionar tudo que sobrou</button>
+    <div class="tot" style="margin:10px 0">${fmt(sub)}</div>
+    <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" ${sub>0?'':'disabled'} onclick="pagaPorItem('${p}')">${PAG_EMO[p]||''} ${p}</button>`).join('')}</div>
+    <button class="btn ghost full" onclick="modalDividir()">Voltar</button>`);
+}
+function selItem(i,d){ const it=S.abertas[mesaAtual].itens[i]; selDiv[i]=Math.max(0,Math.min(it.qtd,(selDiv[i]||0)+d)); desenhaPorItem(); }
+function selTudo(){ S.abertas[mesaAtual].itens.forEach((it,i)=>selDiv[i]=it.qtd); desenhaPorItem(); }
+let pagandoDiv = false;
+function pagaPorItem(pag){
+  if(pagandoDiv) return; pagandoDiv = true; setTimeout(()=>pagandoDiv=false, 1200);
+  const k=mesaAtual, c=S.abertas[k]; if(!c) return;
+  autoFeira(Math.min(c.aberto||Date.now(), Date.now()));
+  const itens = c.itens.map((it,i)=>selDiv[i]?itemVenda(it, selDiv[i]):null).filter(Boolean);
+  if(!itens.length) return;
+  const v = gravaVenda(k, c, itens, pag, {parte:'por itens'});
+  c.itens.forEach((it,i)=>{ const q=selDiv[i]||0; if(q){ it.qtd-=q; it.imp=Math.min(it.imp||0, it.qtd); } });
+  c.itens = c.itens.filter(it=>it.qtd>0);
+  const acabou = !c.itens.length;
+  if(acabou) delete S.abertas[k];
+  save(); sincronizar();
+  toast(`${fmt(v.total)} no ${pag} ✓`);
+  if(acabou){ fechaModal(); toast(`${v.mesa} fechada (dividida) ✓`); go('mesas'); }
+  else { selDiv={}; desenhaPorItem(); }
+}
+/* --- partes iguais --- */
+let divIg = null;
+function modalIgual(n){
+  const c = S.abertas[mesaAtual]; if(!c) return;
+  divIg = {n, pags:[]};
+  desenhaIgual();
+}
+function valoresIguais(tot, n){ const base=Math.floor(tot*100/n)/100; const a=Array(n).fill(base); a[n-1]=Math.round((tot-base*(n-1))*100)/100; return a; }
+function desenhaIgual(){
+  const c = S.abertas[mesaAtual], n = divIg.n, vals = valoresIguais(total(c), n), i = divIg.pags.length;
+  abreModal(`<h3>👥 Dividir em partes iguais</h3>
+    <div class="chips" style="margin:6px 0">${[2,3,4,5,6].map(x=>`<button class="${x===n?'on':''}" ${i?'disabled':''} onclick="modalIgual(${x})">${x} pessoas</button>`).join('')}</div>
+    ${vals.map((v,j)=>`<div class="row" style="font-size:18px"><span>${j<i?'✅':j===i?'👉':'⏳'} Pessoa ${j+1}</span><b>${fmt(v)}${j<i?' · '+divIg.pags[j]:''}</b></div>`).join('')}
+    <p style="font-size:19px;margin:14px 0 8px"><b>Pessoa ${i+1}</b> vai pagar <b>${fmt(vals[i])}</b> com:</p>
+    <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="pagaIgual('${p}')">${PAG_EMO[p]||''} ${p}</button>`).join('')}</div>
+    <button class="btn ghost full" onclick="${i?'voltaIgual()':'modalDividir()'}">${i?'Desfazer a última':'Voltar'}</button>`);
+}
+function voltaIgual(){ divIg.pags.pop(); desenhaIgual(); }
+function pagaIgual(pag){
+  if(pagandoDiv) return; pagandoDiv = true; setTimeout(()=>pagandoDiv=false, 800);
+  divIg.pags.push(pag);
+  if(divIg.pags.length < divIg.n){ desenhaIgual(); return; }
+  // todas as partes pagas: grava uma venda por pessoa, cada uma com a sua fração dos itens
+  const k=mesaAtual, c=S.abertas[k], n=divIg.n; if(!c) return;
+  autoFeira(Math.min(c.aberto||Date.now(), Date.now()));
+  const vals = valoresIguais(total(c), n);
+  divIg.pags.forEach((p,j)=>{
+    const itens = c.itens.map(it=>itemVenda(it, it.qtd/n));
+    const v = gravaVenda(k, c, itens, p, {parte:(j+1)+'/'+n});
+    v.total = vals[j];
+  });
+  const nm = nomeMesa(k);
+  delete S.abertas[k]; save(); sincronizar(); fechaModal();
+  const res = {}; divIg.pags.forEach((p,j)=>res[p]=(res[p]||0)+vals[j]);
+  toast(`${nm} fechada · ` + Object.entries(res).map(([p,v])=>`${p} ${fmt(v)}`).join(' + '));
+  divIg = null; go('mesas');
+}
+
 /* ================== RESUMO ================== */
 function resumoDe(vendas){
   const r = {total:0, n:vendas.length, pag:{}, itens:{}};
@@ -528,7 +624,7 @@ function vResumo(){
     h += `<div style="margin-top:8px"><div class="row" style="border:0;padding:0"><span>${p}</span><b>${fmt(v)}</b></div><div class="bar"><i style="width:${r.total?v/r.total*100:0}%"></i></div></div>`; });
   if(!r.n) h += `<p class="muted">Nenhuma conta fechada ainda.</p>`;
   h += `</div><div class="card"><b>Mais vendidos</b>`;
-  r.top.slice(0,12).forEach(([n,o])=> h += `<div class="row"><span>${o.q}x ${esc(n)}</span><b>${fmt(o.v)}</b></div>`);
+  r.top.slice(0,12).forEach(([n,o])=> h += `<div class="row"><span>${fq(o.q)}x ${esc(n)}</span><b>${fmt(o.v)}</b></div>`);
   if(!r.top.length) h += `<p class="muted">—</p>`;
   h += `</div><div class="card"><b>Contas fechadas</b>`;
   [...vendasFeira()].reverse().forEach(v=> h += `<div class="vd"><span class="h">${hora(v.ts)}</span><span class="m">${esc(v.mesa)}${v.cliente?' · ⭐'+esc(v.cliente):''} · ${v.pag}</span><b>${fmt(v.total)}</b><button onclick="reabrir(${v.id})">reabrir</button><button onclick="reimpConta(${v.id})">🖨</button></div>`);
@@ -548,7 +644,7 @@ function textoResumo(){
   const r = resumoDe(vendasFeira());
   let t = `Feira ${dataHora(S.feiraInicio)} até ${dataHora(Date.now())}\nTotal: ${fmt(r.total)} (${r.n} contas)\n`;
   PAGS.forEach(p=>{ if(r.pag[p]) t += `${p}: ${fmt(r.pag[p])}\n`; });
-  t += `Vendidos:\n` + r.top.map(([n,o])=>`${o.q}x ${n} = ${fmt(o.v)}`).join('\n');
+  t += `Vendidos:\n` + r.top.map(([n,o])=>`${fq(o.q)}x ${n} = ${fmt(o.v)}`).join('\n');
   return t;
 }
 async function copiarResumo(){
@@ -663,7 +759,7 @@ function vAnalise(){
   h += `<div class="card"><b>🥟 Sabores mais vendidos</b><p class="muted" style="margin:2px 0 6px">A = puxam ~80% das vendas (nunca deixe faltar) · B = médios · C = vendem pouco</p>`;
   sab.forEach(([n,o])=>{ acum += o.q; const pc=acum/totQ, cl = pc<=.8||acum===o.q ? 'A' : pc<=.95 ? 'B' : 'C';
     const cor = cl==='A'?'var(--ok)':cl==='B'?'#c9a227':'#999';
-    h += barraH(esc(n), o.q, maxS, `${o.q} un · ${fmt(o.v)}`, ` <span style="background:${cor};color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800">${cl}</span>`); });
+    h += barraH(esc(n), o.q, maxS, `${fq(o.q)} un · ${fmt(o.v)}`, ` <span style="background:${cor};color:#fff;border-radius:6px;padding:0 6px;font-size:11px;font-weight:800">${cl}</span>`); });
   if(a.semSabor) h += `<p class="muted">+ ${a.semSabor} pastéis dos combos (sabor anotado na observação).</p>`;
   h += `</div>`;
 
@@ -890,12 +986,13 @@ function tConta(v){
   const t=new Cupom();
   t.center().bold(1).size(1).ln(S.cfg.nome).size(0).bold(0).ln(v.mesa+'  '+dataHora(v.ts)).left().sep();
   v.itens.forEach(it=>{
-    t.lr(it.qtd+'x '+it.nome, fmt(it.qtd*it.preco));
-    if(it.qtd>1) t.ln('   '+it.qtd+' x '+fmt(it.preco));
+    t.lr(fq(it.qtd)+'x '+it.nome, fmt(it.qtd*it.preco));
+    if(it.qtd>1 && Number.isInteger(it.qtd)) t.ln('   '+it.qtd+' x '+fmt(it.preco));
     if(it.obs) t.ln('   > '+it.obs);
   });
   t.sep().center().bold(1).size(0x11).ln('TOTAL '+fmt(v.total)).size(0).bold(0)
    .ln('Pagamento: '+v.pag);
+  if(v.parte) t.ln('Conta dividida: parte '+v.parte);
   if(v.cliente){ t.ln().ln('Cliente: '+v.cliente).bold(1).ln('Fidelidade: '+v.fid+'/'+S.cfg.fidMeta+' carimbos').bold(0);
     if(v.fid>=S.cfg.fidMeta) t.ln('BRINDE LIBERADO NA PROXIMA!'); }
   t.ln().ln(S.cfg.rodape).ln('(nao e documento fiscal)');
@@ -906,7 +1003,7 @@ function tResumo(){
   t.center().bold(1).ln('RESUMO DA FEIRA').bold(0).ln(dataHora(S.feiraInicio)+' a '+dataHora(Date.now())).left().sep();
   t.bold(1).lr('TOTAL', fmt(r.total)).bold(0).lr('Contas', String(r.n));
   PAGS.forEach(p=>{ if(r.pag[p]) t.lr(p, fmt(r.pag[p])); });
-  t.sep(); r.top.forEach(([n,o])=>t.lr(o.q+'x '+n, fmt(o.v)));
+  t.sep(); r.top.forEach(([n,o])=>t.lr(fq(o.q)+'x '+n, fmt(o.v)));
   return t.fim().bytes();
 }
 function tTeste(){
