@@ -105,6 +105,32 @@ label.op input{margin-top:3px}
 .warn{background:#fde7e7;color:#8b1f1f;border-radius:10px;padding:9px 10px;font-size:13px;margin-bottom:10px}
 #toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--gr);color:#fff;padding:10px 16px;border-radius:24px;font-weight:600;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1}
+/* ===== visual maior e com emoji ===== */
+html,body{font-size:17px}
+.brand{font-size:18px}.chip{font-size:15px;padding:9px 14px}
+nav button{font-size:13px}nav button b{font-size:24px}
+.mesa{min-height:100px}.mesa b{font-size:19px}.mesa .v{font-size:17px}.mesa small{font-size:13px}
+.topbar h2{font-size:28px}
+.tabs{gap:7px;top:60px}
+.tabs button{font-size:17px;padding:11px 13px;border-radius:24px}
+.itens{gap:10px}
+.item{min-height:104px;padding:12px;border:2px solid transparent;box-shadow:0 1px 3px rgba(0,0,0,.06);gap:2px}
+.item .em{font-size:32px;line-height:1;font-style:normal}
+.item span{font-size:19px;font-weight:700;line-height:1.2}
+.item b{font-size:20px}
+.item:active{border-color:var(--y)}
+.linha{padding:12px 0}
+.ln b{font-size:18px}
+.pr{font-size:17px}
+.qb button{width:46px;height:46px;font-size:24px}
+.adbtn{font-size:14px;padding:6px 11px}
+.foot .tt b{font-size:24px;white-space:nowrap}
+.foot .tt{min-width:0}
+.foot .btn{font-size:16px;padding:14px 12px;white-space:nowrap}
+.pags .btn{font-size:19px;padding:18px}
+.sheet h3{font-size:22px}
+.chips button{font-size:17px}
+.vazia{text-align:center;color:var(--mut);font-size:17px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -151,6 +177,15 @@ const PADRAO = [
 ];
 const ADIC = {'Pastéis':'Adicionais','Mistos':'Adicionais','Duplos':'Adicionais','Raspadinha':'Adicionais raspadinha'};
 const ehAdic = c => String(c).startsWith('Adicionais');
+const EMO_CAT = {'Pastéis':'🥟','Mistos':'🔀','Duplos':'✌️','Bebidas':'🥤','Raspadinha':'🍧','Combos':'🎁'};
+function emo(nome, cat){
+  const n = String(nome||'').toLowerCase();
+  const r = [[/fam[ií]lia/,'👨‍👩‍👧‍👦'],[/casal/,'💑'],[/cerveja/,'🍺'],[/água com gás/,'🫧'],[/água/,'💧'],[/suco/,'🧃'],[/guaran[aá]|refri/,'🥤'],
+    [/gelo/,'🧊'],[/groselha/,'🍒'],[/uva/,'🍇'],[/lim[aã]o/,'🍋'],[/laranja/,'🍊'],[/abacaxi/,'🍍'],[/especial/,'⭐'],[/pizza/,'🍕'],[/costela/,'🍖'],
+    [/carne/,'🥩'],[/frango/,'🍗'],[/calabresa/,'🌭'],[/queijo/,'🧀'],[/catupiry/,'🥛'],[/palmito/,'🌴'],[/gueroba|gueirova/,'🌿'],[/leite/,'🥛']];
+  for(const [re,e] of r) if(re.test(n)) return e;
+  return EMO_CAT[cat] || '🍽';
+}
 const PAGS = ['Pix','Débito','Crédito','Alelo','Dinheiro'];
 
 function novoEstado(){
@@ -244,18 +279,17 @@ function vMesa(){
   let h = `<div class="topbar"><button class="btn ghost sm" onclick="limpaSeVazia(mesaAtual);save();go('mesas')">‹ Voltar</button><h2>${esc(nomeMesa(k))}</h2>${
     c.itens.length ? `<button class="btn ghost sm" onclick="reimprimir()">↻ Reimprimir</button>`:''}${
     k[0]==='V' ? `<button class="btn ghost sm" onclick="cancelarViagem()">✕</button>`:''}</div>`;
-  h += `<div class="card">`;
-  if(!c.itens.length) h += `<p class="muted">Toque nos itens abaixo pra lançar. Depois toque em "＋ adicional / obs" no pastel pra pôr gueroba, "sem orégano" etc.</p>`;
+  if(c.itens.length) h += `<div class="card">`;
   c.itens.forEach((it,i)=>{
     const coz = vaiCozinha(it), nv = coz ? it.qtd-it.imp : 0;
-    h += `<div class="linha"><div class="ln" onclick="${coz?'modalAdic':'obs'}(${i})"><b>${it.qtd}x ${esc(it.nome)}</b>${/viagem/i.test(it.obs||'')?`<span class="tag" style="background:#1d4ed8;color:#fff">🛍 viagem</span> `:''}${it.obs?`<small>› ${esc(it.obs)}</small>`:''}${nv>0?`<span class="tag">${nv} p/ imprimir</span> `:''}${coz?`<button class="adbtn" onclick="event.stopPropagation();modalAdic(${i})">＋ ${ADIC[it.cat]?'adicional / ':''}obs</button>`:''}</div><div class="pr">${fmt(it.qtd*it.preco)}</div><div class="qb"><button onclick="mais(${i},-1)">−</button><button onclick="mais(${i},1)">+</button></div></div>`;
+    h += `<div class="linha"><div class="ln" onclick="${coz?'modalAdic':'obs'}(${i})"><b>${emo(it.base||it.nome,it.cat)} ${it.qtd}x ${esc(it.nome)}</b>${/viagem/i.test(it.obs||'')?`<span class="tag" style="background:#1d4ed8;color:#fff">🛍 viagem</span> `:''}${it.obs?`<small>› ${esc(it.obs)}</small>`:''}${nv>0?`<span class="tag">${nv} p/ imprimir</span> `:''}${coz?`<button class="adbtn" onclick="event.stopPropagation();modalAdic(${i})">＋ ${ADIC[it.cat]?'adicional / ':''}obs</button>`:''}</div><div class="pr">${fmt(it.qtd*it.preco)}</div><div class="qb"><button onclick="mais(${i},-1)">−</button><button onclick="mais(${i},1)">+</button></div></div>`;
   });
-  h += `</div>`;
+  if(c.itens.length) h += `</div>`;
   const cats = [...new Set(S.cardapio.map(x=>x.cat))].filter(ct=>!ehAdic(ct));
   if(!cats.includes(tabCard)) tabCard = cats[0];
-  h += `<div class="tabs">` + cats.map(ct=>`<button class="${ct===tabCard?'on':''}" data-c="${esc(ct)}" onclick="tabCard=this.dataset.c;render()">${esc(ct)}</button>`).join('') + `</div><div class="itens">`;
+  h += `<div class="tabs">` + cats.map(ct=>`<button class="${ct===tabCard?'on':''}" data-c="${esc(ct)}" onclick="tabCard=this.dataset.c;render()">${EMO_CAT[ct]?EMO_CAT[ct]+' ':''}${esc(ct)}</button>`).join('') + `</div><div class="itens">`;
   S.cardapio.filter(x=>x.cat===tabCard).forEach(x=>{
-    h += `<button class="item" onclick="add('${x.id}')"><span>${esc(x.nome)}</span><b>${fmt(x.preco)}</b></button>`;
+    h += `<button class="item" onclick="add('${x.id}')"><i class="em">${emo(x.nome,x.cat)}</i><span>${esc(x.nome)}</span><b>${fmt(x.preco)}</b></button>`;
   });
   h += `</div><div style="height:100px"></div>`;
   const pend = pendentes(c);
@@ -384,7 +418,7 @@ function modalFechar(){
     <div id="fnovo" style="display:none"><div class="f"><span>📱 WhatsApp do cliente novo (opcional, mas evita confundir nomes iguais)</span><input id="ftel" inputmode="tel" placeholder="(34) 99999-9999" autocomplete="off"></div></div>
     <div id="finfo"></div>
     <label class="op"><input type="checkbox" ${imprimeConta?'checked':''} onchange="imprimeConta=this.checked"> <span>🧾 Cliente quer o papel da conta? (marque pra imprimir)</span></label>
-    <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${p}</button>`).join('')}</div>
+    <div class="pags">${PAGS.map(p=>`<button class="btn ${p==='Pix'?'y':''}" onclick="fechar('${p}')">${({Pix:'💠',Débito:'💳',Crédito:'💳',Alelo:'🎫',Dinheiro:'💵'})[p]||''} ${p}</button>`).join('')}</div>
     <button class="btn ghost full" onclick="fechaModal()">Voltar</button>`);
   fidInfo();
 }
